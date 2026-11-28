@@ -2979,7 +2979,7 @@ class Board(BaseBoard):
         :data:`~chess.Board.chess960` flag are not included.
 
         Maximum size is 24 bytes for standard legal chess positions without
-        move counters (or default move counters). Maximum size is 64 bytes for
+        move counters (or default move counters). Maximum size is 69 bytes for
         not strictly legal variant positions with move counters.
 
         :param en_passant: Which en passant squares to include. See
@@ -3004,8 +3004,12 @@ class Board(BaseBoard):
             * Three-check: More than 3 remaining checks for either side.
               Only possible if :func:`~chess.Board.status()` reports
               :data:`~chess.STATUS_VARIANT`.
-            * Crazyhouse: Kings in pockets, or more than 15 pieces of any type
-              in any pocket.
+            * Crazyhouse: Kings in pockets. Only possible if
+              :func:`~chess.Board.status()` reports
+              :data:`~chess.STATUS_TOO_MANY_KINGS`.
+            * Crazyhouse: More than 255 pieces of any type in any pocket.
+              Only possible if :func:`~chess.Board.status()` reports
+              :data:`~chess.STATUS_VARIANT`.
             * Antichess: Promoted kings with castling rights. Only possible
               if :func:`~chess.Board.status()` reports
               :data:`~chess.STATUS_INVALID_CASTLING_RIGHTS`.
@@ -3076,7 +3080,7 @@ class Board(BaseBoard):
         `Stockfish's nnue-pytorch <https://github.com/official-stockfish/nnue-pytorch>`_
         position format and `Lichess's binary FEN <https://lichess.org/@/revoof/blog/adapting-nnue-pytorchs-binary-position-format-for-lichess/cpeeAMeY>`_.
 
-        Ignores trailing zero bytes within the maximum size of 64 bytes.
+        Ignores trailing zero bytes within the maximum size of 69 bytes.
 
         Clears the move stack. Does not change the
         :data:`~chess.Board.chess960` flag.
@@ -3087,7 +3091,7 @@ class Board(BaseBoard):
 
         :raises: :exc:`ValueError` if the packed data cannot be unpacked:
 
-            * Longer than 64 bytes.
+            * Longer than 69 bytes.
             * Encodes a different or unknown variant.
             * Encodes move counters outside of the representable ranges:
               :data:`~chess.Board.halfmove_clock` in :math:`[0, 2^{32} - 1]`
@@ -4423,9 +4427,9 @@ def _write_leb128(data: bytearray, n: int) -> None:
 
 
 def _read_packed(data: bytes) -> tuple[bytes, Bitboard, list[int], int, int, int, int]:
-    if len(data) > 64:
+    if len(data) > 69:
         raise ValueError(f"packed setup too long: {len(data)} bytes")
-    buf = bytes(data).ljust(64, b"\x00")
+    buf = bytes(data).ljust(69, b"\x00")
 
     occupied = int.from_bytes(buf[0:8], "big")
     offset = 8

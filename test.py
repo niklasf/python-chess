@@ -409,7 +409,7 @@ class BoardTestCase(unittest.TestCase):
 
         # Invalid or unrepresentable.
         with self.assertRaises(ValueError):
-            chess.Board.from_packed(bytes(65))
+            chess.Board.from_packed(bytes(70))
         with self.assertRaises(ValueError):
             chess.Board.from_packed(bytes.fromhex("0000000000000000000001"))  # Crazyhouse
         with self.assertRaises(ValueError):
@@ -5272,14 +5272,24 @@ class PackedSetupTestCase(unittest.TestCase):
         with self.assertRaises(ValueError):
             board.pack()
 
-        # 15 pieces of a type in a Crazyhouse pocket are representable, but
-        # 16 pawns in a pocket (valid) are not.
+        # Up to 255 pieces of a type in a Crazyhouse pocket are representable.
         board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K3[PPPPPPPPPPPPPPP] w - - 0 1")
         self.assertEqual(chess.variant.from_packed(board.pack()), board)
         board.pockets[chess.WHITE].add(chess.PAWN)
         self.assertEqual(board.status(), chess.STATUS_VALID)
+        self.assertEqual(chess.variant.from_packed(board.pack()), board)
+        for _ in range(255):
+            board.pockets[chess.BLACK].add(chess.QUEEN)
+        self.assertEqual(chess.variant.from_packed(board.pack()), board)
+        board.pockets[chess.BLACK].add(chess.QUEEN)
         with self.assertRaises(ValueError):
             board.pack()
+
+        # Largest packed setup.
+        board = chess.variant.CrazyhouseBoard("QQQQQQQQ/QQQQQQQQ/QQQQQQQQ/QQQQKQQQ/qqqqkqqq/qqqqqqqq/qqqqqqqq/qqqqqqqq[QQQQQQQQQQQQQQQQ] b - - 4294967295 4294967295")
+        board.promoted = board.occupied & ~board.kings
+        self.assertEqual(len(board.pack()), 69)
+        self.assertEqual(chess.variant.from_packed(board.pack()), board)
 
 
 class AntichessTestCase(unittest.TestCase):

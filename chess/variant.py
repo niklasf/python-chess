@@ -1136,23 +1136,20 @@ class CrazyhouseBoard(chess.Board):
         white, black = self.pockets[chess.WHITE], self.pockets[chess.BLACK]
         if white.count(chess.KING) or black.count(chess.KING):
             raise ValueError("kings in pockets cannot be represented in packed setup")
-        data = bytearray()
-        for piece_type in [chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN]:
-            w, b = white.count(piece_type), black.count(piece_type)
-            if w > 15 or b > 15:
-                raise ValueError(f"more than 15 pocket pieces of a type cannot be represented in packed setup: {white}, {black}")
-            data.append(w | (b << 4))
-        promoted = self.promoted & self.occupied
-        if promoted:
-            data.extend(promoted.to_bytes(8, "big"))
+        counts = [(white.count(piece_type), black.count(piece_type)) for piece_type in [chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN]]
+        if any(w > 0xff or b > 0xff for w, b in counts):
+            raise ValueError(f"more than 255 pocket pieces of a type cannot be represented in packed setup: {white}, {black}")
+        data = bytearray((w & 0xf) | ((b & 0xf) << 4) for w, b in counts)
+        data.extend((self.promoted & self.occupied).to_bytes(8, "big"))
+        data.extend((w >> 4) | ((b >> 4) << 4) for w, b in counts)
         return bytes(data)
 
     def _read_packed_variant_data(self, data: bytes, occupied: chess.Bitboard, nibbles: list[int]) -> Callable[[], None]:
         white = CrazyhousePocket()
         black = CrazyhousePocket()
-        for piece_type, byte in zip([chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN], data):
-            white._pieces[piece_type] = byte & 0xf
-            black._pieces[piece_type] = byte >> 4
+        for piece_type, lo, hi in zip([chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN], data[0:5], data[13:18]):
+            white._pieces[piece_type] = (lo & 0xf) | ((hi & 0xf) << 4)
+            black._pieces[piece_type] = (lo >> 4) | ((hi >> 4) << 4)
         promoted = int.from_bytes(data[5:13], "big")
         if promoted & ~occupied:
             raise ValueError("promoted pieces on empty squares in packed setup")
