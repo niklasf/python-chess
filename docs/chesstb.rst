@@ -1,14 +1,14 @@
-chesstb endgame tablebase probing
+ChessTB endgame tablebase probing
 ==================================
 
-`chesstb <https://github.com/noobpwnftw/chesstb>`_ tablebases provide WDL
+`ChessTB <https://noobpwnftw.github.io/chesstb/>`_ tablebases provide WDL
 (win/draw/loss), DTZ (distance to zeroing), DTC (distance to conversion,
-counting pawn pushes separately), DTM (distance to mate) and DTM50 (distance
+counting pawn pushes separately), DTM (distance to mate), and DTM50 (distance
 to mate under the 50-move rule) information for endgame positions, including
 positions with castling rights.
 
-Distances are in plies, from the point of view of the side to move: positive
-if it is winning, negative if it is losing, and ``0`` for a draw or a
+Distances are in plies: positive if the side to move is winning,
+negative if it is losing, and ``0`` for a draw or a
 checkmate on the board. DTC and DTM50 are probed at a halfmove clock, and are
 ``0`` where the 50-move rule draws.
 
@@ -27,5 +27,3 @@ required.
 
 .. autoclass:: chess.chesstb.ProbeResult
     :members:
-
-.. autoexception:: chess.chesstb.MissingTableError

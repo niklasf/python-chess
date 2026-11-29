@@ -2358,7 +2358,7 @@ class ProbeResult:
     point of view of the side to move.
 
     Values follow the ``probe_*`` methods. A field is ``None`` where it can't
-    be determined; if the tables can't answer at all, every field is.
+    be determined.
     """
 
     wdl: int | None = None
@@ -3451,7 +3451,7 @@ class Tablebase:
             own. It decides :attr:`~ProbeResult.wdl50`,
             :attr:`~ProbeResult.dtc` and :attr:`~ProbeResult.dtm50`.
 
-        Fields the tables can't answer are ``None``; nothing is raised.
+        Fields the tables can't answer are ``None``.
         """
         return _to_public(self._probe(board, rule50))
 
@@ -3637,7 +3637,7 @@ def open_tablebase(directory: _StrPath, *, block_cache_bytes: int = _DEFAULT_BLO
 
     :param directory: Directory with tables, directly or in ``wdl``,
         ``dtz``, ``dtc``, ``dtm`` and ``dtm50`` subdirectories. Use
-        :meth:`Tablebase.add_directory` for more.
+        :meth:`Tablebase.add_directory` to add additional directories.
     :param block_cache_bytes: Bound of the cache of decompressed blocks.
     """
     tables = Tablebase(block_cache_bytes=block_cache_bytes)

@@ -271,7 +271,7 @@ Features
 
       >>> tablebase.close()
 
-* Probe chesstb endgame tablebases (WDL, DTZ, DTC, DTM, DTM50).
+* Probe ChessTB endgame tablebases (WDL, DTZ, DTC, DTM, DTM50).
   `Docs <https://python-chess.readthedocs.io/en/stable/chesstb.html>`__.
 
   .. code:: python
