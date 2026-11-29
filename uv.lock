@@ -4,7 +4,7 @@ requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.15'",
     "python_full_version >= '3.12' and python_full_version < '3.15' and platform_machine == 'x86_64' and sys_platform == 'linux'",
-    "python_full_version < '3.12' or (python_full_version >= '3.12' and python_full_version < '3.15' and platform_machine != 'x86_64') or (python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform != 'linux')",
+    "python_full_version < '3.12' or python_full_version >= '3.12' and python_full_version < '3.15' and (platform_machine != 'x86_64' or sys_platform != 'linux')",
 ]
 
 [[package]]
@@ -334,6 +334,7 @@ docs = [
 ]
 fuzz = [
     { name = "atheris", marker = "python_full_version >= '3.12' and python_full_version < '3.15' and platform_machine == 'x86_64' and sys_platform == 'linux'" },
+    { name = "types-atheris", marker = "python_full_version >= '3.12' and python_full_version < '3.15' and platform_machine == 'x86_64' and sys_platform == 'linux'" },
 ]
 typing = [
     { name = "mypy" },
@@ -357,7 +358,10 @@ docs = [
     { name = "sphinx-rtd-theme", specifier = "~=3.0" },
     { name = "sphinxcontrib-jquery", specifier = "~=4.1" },
 ]
-fuzz = [{ name = "atheris", marker = "python_full_version >= '3.12' and python_full_version < '3.15' and platform_machine == 'x86_64' and sys_platform == 'linux'", specifier = "~=3.1" }]
+fuzz = [
+    { name = "atheris", marker = "python_full_version >= '3.12' and python_full_version < '3.15' and platform_machine == 'x86_64' and sys_platform == 'linux'", specifier = "~=3.1" },
+    { name = "types-atheris", marker = "python_full_version >= '3.12' and python_full_version < '3.15' and platform_machine == 'x86_64' and sys_platform == 'linux'", specifier = "~=3.1" },
+]
 typing = [
     { name = "mypy", specifier = "~=2.4" },
     { name = "pyright", specifier = "~=1.1.414" },
@@ -1276,6 +1280,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/92/3c/58f808a359700f39a967dffede33efeac809262c03303fa3eec6afff8f49/twine-7.0.0.tar.gz", hash = "sha256:85cdb29c518efef867360ae4acd4b0dfd61c8654a22fca08e6f8539f05022177", size = 215032, upload-time = "2026-07-27T15:59:00.825Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/96/08/ddcdc06225eaad6de0e48e1002b06d919dbde20582d0662c7af51308e5d6/twine-7.0.0-py3-none-any.whl", hash = "sha256:b854164df26db268af05f49aa5c0344b10e27a494343ff05b1e0bad3b135f5a7", size = 43204, upload-time = "2026-07-27T15:58:59.26Z" },
+]
+
+[[package]]
+name = "types-atheris"
+version = "3.1.0.20261119"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/bb/46/81ceb163c8cc283fa5bc9569e438ed82c340b12c11adccfb5a7549be433a/types_atheris-3.1.0.20261119.tar.gz", hash = "sha256:7de40ccce1c8f58aa15615356e4c24f7e8e0b6db65c607c67fbe2e4fb3d8af26", size = 9352, upload-time = "2026-11-19T09:36:12.259Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b0/0d/b727672941fa18ed46d648676139386b0b175b558bb6f85f321680ac8587/types_atheris-3.1.0.20261119-py3-none-any.whl", hash = "sha256:5ca523a7e61511ef49bd67e4f54d7c635e33f547b3d91bf7dda974448b07421f", size = 10743, upload-time = "2026-11-19T09:36:11.364Z" },
 ]
 
 [[package]]

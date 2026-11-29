@@ -1251,33 +1251,33 @@ class BoardTestCase(unittest.TestCase):
     def test_epd(self):
         # Create an EPD with a move and a string.
         board = chess.Board("1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - 0 1")
-        epd = board.epd(bm=chess.Move(chess.D6, chess.D1), id="BK.01")
+        epd = board.epd({"bm": chess.Move(chess.D6, chess.D1), "id": "BK.01"})
         self.assertIn(epd, [
             "1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - bm Qd1+; id \"BK.01\";",
             "1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - id \"BK.01\"; bm Qd1+;"])
 
         # Create an EPD with a noop.
         board = chess.Board("4k3/8/8/8/8/8/8/4K3 w - - 0 1")
-        self.assertEqual(board.epd(noop=None), "4k3/8/8/8/8/8/8/4K3 w - - noop;")
+        self.assertEqual(board.epd({"noop": None}), "4k3/8/8/8/8/8/8/4K3 w - - noop;")
 
         # Create an EPD with numbers.
-        self.assertEqual(board.epd(pi=3.14), "4k3/8/8/8/8/8/8/4K3 w - - pi 3.14;")
+        self.assertEqual(board.epd({"pi": 3.14}), "4k3/8/8/8/8/8/8/4K3 w - - pi 3.14;")
 
         # Create an EPD with a variation.
         board = chess.Board("k7/8/8/8/8/8/4PPPP/4K1NR w K - 0 1")
-        epd = board.epd(pv=[
+        epd = board.epd({"pv": [
             chess.Move.from_uci("g1f3"),  # Nf3
             chess.Move.from_uci("a8a7"),  # Ka7
             chess.Move.from_uci("e1h1"),  # O-O
-        ])
+        ]})
         self.assertEqual(epd, "k7/8/8/8/8/8/4PPPP/4K1NR w K - pv Nf3 Ka7 O-O;")
 
         # Create an EPD with a set of moves.
         board = chess.Board("8/8/8/4k3/8/1K6/8/8 b - - 0 1")
-        epd = board.epd(bm=[
+        epd = board.epd({"bm": [
             chess.Move.from_uci("e5e6"),  # Ke6
             chess.Move.from_uci("e5e4"),  # Ke4
-        ])
+        ]})
         self.assertEqual(epd, "8/8/8/4k3/8/1K6/8/8 b - - bm Ke4 Ke6;")
 
         # Test loading an EPD.
@@ -1332,7 +1332,14 @@ class BoardTestCase(unittest.TestCase):
         operations = board.set_epd("1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - bm Qd1+; id \"")
         self.assertEqual(operations["bm"], [chess.Move.from_uci("d6d1")])
         self.assertEqual(operations["id"], "")
-        self.assertEqual(board.epd(**operations), "1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - bm Qd1+; id \"\";")
+        self.assertEqual(board.epd(operations), "1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - bm Qd1+; id \"\";")
+
+        # Test opcodes that are also names of formatting options.
+        board = chess.Board("4k3/8/8/8/8/8/8/4K3 w - - 0 1")
+        self.assertEqual(board.epd({"shredder": None, "promoted": "x"}, shredder=True), "4k3/8/8/8/8/8/8/4K3 w - - shredder; promoted \"x\";")
+        board, operations = chess.Board.from_epd("4k3/8/8/8/8/8/8/4K3 w - - en_passant \"x\";")
+        self.assertEqual(operations, {"en_passant": "x"})
+        self.assertEqual(board.epd(operations), "4k3/8/8/8/8/8/8/4K3 w - - en_passant \"x\";")
 
         # Test invalid opcode without operand.
         with self.assertRaises(ValueError):
@@ -5905,9 +5912,17 @@ class ThreeCheckTestCase(unittest.TestCase):
         self.assertEqual(board.halfmove_clock, 3)
         self.assertEqual(board.fullmove_number, 4)
         self.assertEqual(ops["bm"], [chess.Move.from_uci("h4f2")])
+        self.assertEqual(board.epd(ops), "rnb1kbnr/pppp1ppp/8/8/2B1Pp1q/8/PPPP2PP/RNBQ1KNR b kq - 3+2 hmvc 3; fmvn 4; bm Qf2+;")
 
 
 class CrazyhouseTestCase(unittest.TestCase):
+
+    def test_epd(self):
+        board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K3[Qn] w - - 0 1")
+        self.assertEqual(board.epd({"bm": [chess.Move.from_uci("Q@e7")], "id": "x"}), "4k3/8/8/8/8/8/8/4K3[Qn] w - - bm Q@e7+; id \"x\";")
+        board2, ops = chess.variant.CrazyhouseBoard.from_epd(board.epd({"bm": [chess.Move.from_uci("Q@e7")], "id": "x"}))
+        self.assertEqual(board2, board)
+        self.assertEqual(ops, {"bm": [chess.Move.from_uci("Q@e7")], "id": "x"})
 
     def test_pack(self):
         board = chess.variant.CrazyhouseBoard("r2N~4/pkpp1pRp/1p2pN2/4P3/8/2B1Bp2/PPP1qP1q/R1K5/NBRppnnb b - - 0 26")

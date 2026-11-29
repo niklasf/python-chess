@@ -3268,14 +3268,15 @@ class Board(BaseBoard):
 
         return "".join(epd)
 
-    def epd(self, *, shredder: bool = False, en_passant: EnPassantSpec = "legal", promoted: bool | None = None, **operations: None | str | int | float | Move | Iterable[Move]) -> str:
+    def epd(self, operations: Mapping[str, None | str | int | float | Move | Iterable[Move]] = {}, *, shredder: bool = False, en_passant: EnPassantSpec = "legal", promoted: bool | None = None) -> str:
         """
         Gets an EPD representation of the current position.
 
         See :func:`~chess.Board.fen()` for FEN formatting options (*shredder*,
         *ep_square* and *promoted*).
 
-        EPD operations can be given as keyword arguments. Supported operands
+        EPD *operations* are given as a mapping from opcodes to operands.
+        Supported operands
         are strings, integers, finite floats, legal moves and ``None``.
         Additionally, the operation ``pv`` accepts a legal variation as
         a list of moves. The operations ``am`` and ``bm`` accept a list of
@@ -3289,7 +3290,7 @@ class Board(BaseBoard):
         >>> import chess
         >>>
         >>> board = chess.Board()
-        >>> board.epd(hmvc=board.halfmove_clock, fmvn=board.fullmove_number)
+        >>> board.epd({"hmvc": board.halfmove_clock, "fmvn": board.fullmove_number})
         'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - hmvc 0; fmvn 1;'
         """
         ep_square = self._ep_square(en_passant)
