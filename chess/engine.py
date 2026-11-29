@@ -48,7 +48,8 @@ LOGGER = logging.getLogger(__name__)
 MANAGED_OPTIONS = ["uci_chess960", "uci_variant", "multipv", "ponder"]
 
 
-def run_in_background(coroutine: Callable[[concurrent.futures.Future[T]], Coroutine[Any, Any, None]], *, name: str | None = None, debug: bool | None = None) -> T:
+def run_in_background(coroutine: Callable[[concurrent.futures.Future[T]], Coroutine[Any, Any, None]], *, name: str | None = None,
+                      debug: bool | None = None) -> T:
     """
     Runs ``coroutine(future)`` in a new event loop on a background thread.
 
@@ -148,7 +149,8 @@ class Option:
         elif self.type == "combo":
             value = str(value)
             if value not in (self.var or []):
-                raise EngineError("invalid value for combo option {!r}, got: {} (available: {})".format(self.name, value, ", ".join(self.var) if self.var else "-"))
+                raise EngineError("invalid value for combo option {!r}, got: {} (available: {})".format(
+                    self.name, value, ", ".join(self.var) if self.var else "-"))
             return value
         elif self.type in ["button", "reset", "save"]:
             return None
@@ -1089,7 +1091,8 @@ class Protocol(asyncio.SubprocessProtocol, metaclass=abc.ABCMeta):
         """
 
     @abc.abstractmethod
-    async def play(self, board: chess.Board, limit: Limit, *, game: object = None, info: Info = INFO_NONE, ponder: bool = False, draw_offered: bool = False, root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}, opponent: Opponent | None = None) -> PlayResult:
+    async def play(self, board: chess.Board, limit: Limit, *, game: object = None, info: Info = INFO_NONE, ponder: bool = False, draw_offered: bool = False,
+                   root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}, opponent: Opponent | None = None) -> PlayResult:
         """
         Plays a position.
 
@@ -1122,12 +1125,16 @@ class Protocol(asyncio.SubprocessProtocol, metaclass=abc.ABCMeta):
         """
 
     @typing.overload
-    async def analyse(self, board: chess.Board, limit: Limit, *, game: object = None, info: Info = INFO_ALL, root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> InfoDict: ...
+    async def analyse(self, board: chess.Board, limit: Limit, *, game: object = None, info: Info = INFO_ALL, root_moves: Iterable[chess.Move] | None = None,
+                      options: ConfigMapping = {}) -> InfoDict: ...
     @typing.overload
-    async def analyse(self, board: chess.Board, limit: Limit, *, multipv: int, game: object = None, info: Info = INFO_ALL, root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> list[InfoDict]: ...
+    async def analyse(self, board: chess.Board, limit: Limit, *, multipv: int, game: object = None, info: Info = INFO_ALL,
+                      root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> list[InfoDict]: ...
     @typing.overload
-    async def analyse(self, board: chess.Board, limit: Limit, *, multipv: int | None = None, game: object = None, info: Info = INFO_ALL, root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> list[InfoDict] | InfoDict: ...
-    async def analyse(self, board: chess.Board, limit: Limit, *, multipv: int | None = None, game: object = None, info: Info = INFO_ALL, root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> list[InfoDict] | InfoDict:
+    async def analyse(self, board: chess.Board, limit: Limit, *, multipv: int | None = None, game: object = None, info: Info = INFO_ALL,
+                      root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> list[InfoDict] | InfoDict: ...
+    async def analyse(self, board: chess.Board, limit: Limit, *, multipv: int | None = None, game: object = None, info: Info = INFO_ALL,
+                      root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> list[InfoDict] | InfoDict:
         """
         Analyses a position and returns a dictionary of
         :class:`information <chess.engine.InfoDict>`.
@@ -1162,7 +1169,8 @@ class Protocol(asyncio.SubprocessProtocol, metaclass=abc.ABCMeta):
         return analysis.info if multipv is None else analysis.multipv
 
     @abc.abstractmethod
-    async def analysis(self, board: chess.Board, limit: Limit | None = None, *, multipv: int | None = None, game: object = None, info: Info = INFO_ALL, root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> AnalysisResult:
+    async def analysis(self, board: chess.Board, limit: Limit | None = None, *, multipv: int | None = None, game: object = None, info: Info = INFO_ALL,
+                       root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> AnalysisResult:
         """
         Starts analysing a position.
 
@@ -1615,7 +1623,8 @@ class UciProtocol(Protocol):
                 builder.append("0000")
         self.send_line(" ".join(builder))
 
-    async def play(self, board: chess.Board, limit: Limit, *, game: object = None, info: Info = INFO_NONE, ponder: bool = False, draw_offered: bool = False, root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}, opponent: Opponent | None = None) -> PlayResult:
+    async def play(self, board: chess.Board, limit: Limit, *, game: object = None, info: Info = INFO_NONE, ponder: bool = False, draw_offered: bool = False,
+                   root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}, opponent: Opponent | None = None) -> PlayResult:
         new_options: dict[str, ConfigValue] = {}
         for name, value in options.items():
             new_options[name] = value
@@ -1645,7 +1654,8 @@ class UciProtocol(Protocol):
                     self.engine.send_line("ponderhit")
                     return
 
-                if "UCI_AnalyseMode" in self.engine.options and "UCI_AnalyseMode" not in self.engine.target_config and all(name.lower() != "uci_analysemode" for name in new_options):
+                if ("UCI_AnalyseMode" in self.engine.options and "UCI_AnalyseMode" not in self.engine.target_config
+                        and all(name.lower() != "uci_analysemode" for name in new_options)):
                     self.engine._setoption("UCI_AnalyseMode", False)
                 if "Ponder" in self.engine.options:
                     self.engine._setoption("Ponder", ponder)
@@ -1727,7 +1737,9 @@ class UciProtocol(Protocol):
 
             @override
             def cancel(self) -> None:
-                if self.engine.may_ponderhit and self.pondering and self.engine.may_ponderhit.move_stack == self.pondering.move_stack and self.engine.may_ponderhit == self.pondering:
+                if (self.engine.may_ponderhit and self.pondering
+                        and self.engine.may_ponderhit.move_stack == self.pondering.move_stack
+                        and self.engine.may_ponderhit == self.pondering):
                     self.engine.ponderhit = True
                     self.end()
                 elif not self.sent_isready:
@@ -1741,7 +1753,8 @@ class UciProtocol(Protocol):
 
         return await self.communicate(UciPlayCommand)
 
-    async def analysis(self, board: chess.Board, limit: Limit | None = None, *, multipv: int | None = None, game: object = None, info: Info = INFO_ALL, root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> AnalysisResult:
+    async def analysis(self, board: chess.Board, limit: Limit | None = None, *, multipv: int | None = None, game: object = None, info: Info = INFO_ALL,
+                       root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> AnalysisResult:
         class UciAnalysisCommand(BaseCommand[AnalysisResult]):
             def __init__(self, engine: UciProtocol):
                 super().__init__(engine)
@@ -1753,7 +1766,8 @@ class UciProtocol(Protocol):
 
                 if "Ponder" in self.engine.options:
                     self.engine._setoption("Ponder", False)
-                if "UCI_AnalyseMode" in self.engine.options and "UCI_AnalyseMode" not in self.engine.target_config and all(name.lower() != "uci_analysemode" for name in options):
+                if ("UCI_AnalyseMode" in self.engine.options and "UCI_AnalyseMode" not in self.engine.target_config
+                        and all(name.lower() != "uci_analysemode" for name in options)):
                     self.engine._setoption("UCI_AnalyseMode", True)
                 if "MultiPV" in self.engine.options or (multipv and multipv > 1):
                     self.engine._setoption("MultiPV", 1 if multipv is None else multipv)
@@ -2249,7 +2263,8 @@ class XBoardProtocol(Protocol):
 
         return await self.communicate(XBoardPingCommand)
 
-    async def play(self, board: chess.Board, limit: Limit, *, game: object = None, info: Info = INFO_NONE, ponder: bool = False, draw_offered: bool = False, root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}, opponent: Opponent | None = None) -> PlayResult:
+    async def play(self, board: chess.Board, limit: Limit, *, game: object = None, info: Info = INFO_NONE, ponder: bool = False, draw_offered: bool = False,
+                   root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}, opponent: Opponent | None = None) -> PlayResult:
         if root_moves is not None:
             raise EngineError("play with root_moves, but xboard supports 'include' only in analysis mode")
 
@@ -2404,7 +2419,8 @@ class XBoardProtocol(Protocol):
 
         return await self.communicate(XBoardPlayCommand)
 
-    async def analysis(self, board: chess.Board, limit: Limit | None = None, *, multipv: int | None = None, game: object = None, info: Info = INFO_ALL, root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> AnalysisResult:
+    async def analysis(self, board: chess.Board, limit: Limit | None = None, *, multipv: int | None = None, game: object = None, info: Info = INFO_ALL,
+                       root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> AnalysisResult:
         if multipv is not None:
             raise EngineError("xboard engine does not support multipv")
 
@@ -3028,21 +3044,27 @@ class SimpleEngine:
             future = asyncio.run_coroutine_threadsafe(coro, self.protocol.loop)
         return future.result()
 
-    def play(self, board: chess.Board, limit: Limit, *, game: object = None, info: Info = INFO_NONE, ponder: bool = False, draw_offered: bool = False, root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}, opponent: Opponent | None = None) -> PlayResult:
+    def play(self, board: chess.Board, limit: Limit, *, game: object = None, info: Info = INFO_NONE, ponder: bool = False, draw_offered: bool = False,
+             root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}, opponent: Opponent | None = None) -> PlayResult:
         with self._not_shut_down():
             coro = asyncio.wait_for(
-                self.protocol.play(board, limit, game=game, info=info, ponder=ponder, draw_offered=draw_offered, root_moves=root_moves, options=options, opponent=opponent),
+                self.protocol.play(board, limit, game=game, info=info, ponder=ponder, draw_offered=draw_offered,
+                                   root_moves=root_moves, options=options, opponent=opponent),
                 self._timeout_for(limit))
             future = asyncio.run_coroutine_threadsafe(coro, self.protocol.loop)
         return future.result()
 
     @typing.overload
-    def analyse(self, board: chess.Board, limit: Limit, *, game: object = None, info: Info = INFO_ALL, root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> InfoDict: ...
+    def analyse(self, board: chess.Board, limit: Limit, *, game: object = None, info: Info = INFO_ALL, root_moves: Iterable[chess.Move] | None = None,
+                options: ConfigMapping = {}) -> InfoDict: ...
     @typing.overload
-    def analyse(self, board: chess.Board, limit: Limit, *, multipv: int, game: object = None, info: Info = INFO_ALL, root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> list[InfoDict]: ...
+    def analyse(self, board: chess.Board, limit: Limit, *, multipv: int, game: object = None, info: Info = INFO_ALL,
+                root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> list[InfoDict]: ...
     @typing.overload
-    def analyse(self, board: chess.Board, limit: Limit, *, multipv: int | None = None, game: object = None, info: Info = INFO_ALL, root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> InfoDict | list[InfoDict]: ...
-    def analyse(self, board: chess.Board, limit: Limit, *, multipv: int | None = None, game: object = None, info: Info = INFO_ALL, root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> InfoDict | list[InfoDict]:
+    def analyse(self, board: chess.Board, limit: Limit, *, multipv: int | None = None, game: object = None, info: Info = INFO_ALL,
+                root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> InfoDict | list[InfoDict]: ...
+    def analyse(self, board: chess.Board, limit: Limit, *, multipv: int | None = None, game: object = None, info: Info = INFO_ALL,
+                root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> InfoDict | list[InfoDict]:
         with self._not_shut_down():
             coro = asyncio.wait_for(
                 self.protocol.analyse(board, limit, multipv=multipv, game=game, info=info, root_moves=root_moves, options=options),
@@ -3050,7 +3072,8 @@ class SimpleEngine:
             future = asyncio.run_coroutine_threadsafe(coro, self.protocol.loop)
         return future.result()
 
-    def analysis(self, board: chess.Board, limit: Limit | None = None, *, multipv: int | None = None, game: object = None, info: Info = INFO_ALL, root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> SimpleAnalysisResult:
+    def analysis(self, board: chess.Board, limit: Limit | None = None, *, multipv: int | None = None, game: object = None, info: Info = INFO_ALL,
+                 root_moves: Iterable[chess.Move] | None = None, options: ConfigMapping = {}) -> SimpleAnalysisResult:
         with self._not_shut_down():
             coro = asyncio.wait_for(
                 self.protocol.analysis(board, limit, multipv=multipv, game=game, info=info, root_moves=root_moves, options=options),
@@ -3084,7 +3107,8 @@ class SimpleEngine:
                 self.protocol.loop.call_soon_threadsafe(_shutdown)
 
     @classmethod
-    def popen(cls, Protocol: type[Protocol], command: str | list[str], *, timeout: float | None = 10.0, debug: bool | None = None, setpgrp: bool = False, **popen_args: Any) -> SimpleEngine:
+    def popen(cls, Protocol: type[Protocol], command: str | list[str], *, timeout: float | None = 10.0, debug: bool | None = None, setpgrp: bool = False,
+              **popen_args: Any) -> SimpleEngine:
         async def background(future: concurrent.futures.Future[SimpleEngine]) -> None:
             transport, protocol = await Protocol.popen(command, setpgrp=setpgrp, **popen_args)
             threading.current_thread().name = f"{cls.__name__} (pid={transport.get_pid()})"
@@ -3101,7 +3125,8 @@ class SimpleEngine:
         return run_in_background(background, name=f"{cls.__name__} (command={command!r})", debug=debug)
 
     @classmethod
-    def popen_uci(cls, command: str | list[str], *, timeout: float | None = 10.0, debug: bool | None = None, setpgrp: bool = False, **popen_args: Any) -> SimpleEngine:
+    def popen_uci(cls, command: str | list[str], *, timeout: float | None = 10.0, debug: bool | None = None, setpgrp: bool = False,
+                  **popen_args: Any) -> SimpleEngine:
         """
         Spawns and initializes a UCI engine.
         Returns a :class:`~chess.engine.SimpleEngine` instance.
@@ -3109,7 +3134,8 @@ class SimpleEngine:
         return cls.popen(UciProtocol, command, timeout=timeout, debug=debug, setpgrp=setpgrp, **popen_args)
 
     @classmethod
-    def popen_xboard(cls, command: str | list[str], *, timeout: float | None = 10.0, debug: bool | None = None, setpgrp: bool = False, **popen_args: Any) -> SimpleEngine:
+    def popen_xboard(cls, command: str | list[str], *, timeout: float | None = 10.0, debug: bool | None = None, setpgrp: bool = False,
+                     **popen_args: Any) -> SimpleEngine:
         """
         Spawns and initializes an XBoard engine.
         Returns a :class:`~chess.engine.SimpleEngine` instance.

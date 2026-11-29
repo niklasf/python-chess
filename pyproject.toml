@@ -44,10 +44,13 @@ typing = [
     "mypy~=2.4",
     "pyright~=1.1.414",
 ]
-dev = [
+lint = [
     "ruff~=0.17.6",
+]
+dev = [
     "twine~=7.0",
     { include-group = "docs" },
+    { include-group = "lint" },
     { include-group = "typing" },
 ]
 fuzz = [

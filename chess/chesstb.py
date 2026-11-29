@@ -1801,12 +1801,17 @@ class _LayeredFile(_TableFile):
         num_const = num_positions - num_single - num_double - num_multi
         sb_bytes = (num_positions * 2 + 7) // 8
         p = 24
-        state_bits_off = p; p += sb_bytes
-        const_stream_off = p; p += num_const * eb
-        single_stream_off = p; p += single_stream_bytes
-        double_stream_off = p; p += double_stream_bytes
+        state_bits_off = p
+        p += sb_bytes
+        const_stream_off = p
+        p += num_const * eb
+        single_stream_off = p
+        p += single_stream_bytes
+        double_stream_off = p
+        p += double_stream_bytes
         p += (4 - (p & 3)) & 3
-        multi_dir_off = p; p += (num_multi + 1) * 4
+        multi_dir_off = p
+        p += (num_multi + 1) * 4
         multi_data_off = p
 
         state_bits = payload[state_bits_off:state_bits_off + sb_bytes]

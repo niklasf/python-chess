@@ -753,7 +753,8 @@ class GameNode(abc.ABC):
         """Removes a variation."""
         self.variations.remove(self.variation(move))
 
-    def add_variation(self, move: chess.Move, *, comment: str | list[str] = "", starting_comment: str | list[str] = "", nags: Iterable[int] = [], starting_nags: Iterable[int] = []) -> ChildNode:
+    def add_variation(self, move: chess.Move, *, comment: str | list[str] = "", starting_comment: str | list[str] = "", nags: Iterable[int] = [],
+                      starting_nags: Iterable[int] = []) -> ChildNode:
         """Creates a child node with the given attributes."""
         # Instantiate ChildNode only in this method.
         return ChildNode(self, move, comment=comment, starting_comment=starting_comment, nags=nags, starting_nags=starting_nags)
@@ -784,7 +785,8 @@ class GameNode(abc.ABC):
         """Returns an iterable over the main moves after this node."""
         return Mainline(self, lambda node: node.move)
 
-    def add_line(self, moves: Iterable[chess.Move], *, comment: str | list[str] = "", starting_comment: str | list[str] = "", nags: Iterable[int] = [], starting_nags: Iterable[int] = []) -> GameNode:
+    def add_line(self, moves: Iterable[chess.Move], *, comment: str | list[str] = "", starting_comment: str | list[str] = "", nags: Iterable[int] = [],
+                 starting_nags: Iterable[int] = []) -> GameNode:
         """
         Creates a sequence of child nodes for the given list of moves.
         Adds *starting_comment* and *starting_nags* to the first node of the
@@ -1009,7 +1011,8 @@ class ChildNode(GameNode):
     :data:`~chess.pgn.GameNode.nags` of the parent node.
     """
 
-    def __init__(self, parent: GameNode, move: chess.Move, *, comment: str | list[str] = "", starting_comment: str | list[str] = "", nags: Iterable[int] = [], starting_nags: Iterable[int] = []) -> None:
+    def __init__(self, parent: GameNode, move: chess.Move, *, comment: str | list[str] = "", starting_comment: str | list[str] = "", nags: Iterable[int] = [],
+                 starting_nags: Iterable[int] = []) -> None:
         super().__init__(comment=comment, nags=nags)
         self._parent = parent
         self._move = move
@@ -2155,7 +2158,8 @@ def read_game(handle: TextIO, *, Visitor: Any = GameBuilder) -> Any:
                 elif len(board_stack) > 1:
                     visitor.end_variation()
                     board_stack.pop()
-            elif token in ["1-0", "0-1", "1/2-1/2", "*"] and len(board_stack) == 1 and (not skip_variation_depth or (skip_after_error and skip_variation_depth == 1)):
+            elif (token in ["1-0", "0-1", "1/2-1/2", "*"] and len(board_stack) == 1
+                    and (not skip_variation_depth or (skip_after_error and skip_variation_depth == 1))):
                 visitor.visit_result(token)
             elif skip_variation_depth:
                 continue

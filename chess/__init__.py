@@ -3286,7 +3286,8 @@ class Board(BaseBoard):
 
         return "".join(epd)
 
-    def epd(self, operations: Mapping[str, None | str | int | float | Move | Iterable[Move]] = {}, *, shredder: bool = False, en_passant: EnPassantSpec = "legal", promoted: bool | None = None) -> str:
+    def epd(self, operations: Mapping[str, None | str | int | float | Move | Iterable[Move]] = {}, *, shredder: bool = False,
+            en_passant: EnPassantSpec = "legal", promoted: bool | None = None) -> str:
         """
         Gets an EPD representation of the current position.
 

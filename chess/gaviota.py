@@ -1976,7 +1976,8 @@ def open_tablebase_native(directory: _StrPath, *, libgtb: str | None = None, Lib
     return tables
 
 
-def open_tablebase(directory: _StrPath, *, libgtb: str | None = None, LibraryLoader: ctypes.LibraryLoader[ctypes.CDLL] = ctypes.cdll) -> NativeTablebase | PythonTablebase:
+def open_tablebase(directory: _StrPath, *, libgtb: str | None = None,
+                   LibraryLoader: ctypes.LibraryLoader[ctypes.CDLL] = ctypes.cdll) -> NativeTablebase | PythonTablebase:
     """
     Opens a collection of tables for probing.
 

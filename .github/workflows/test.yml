@@ -64,6 +64,14 @@ jobs:
       - run: uv run --no-dev --group typing pyright --verifytypes chess
         env:
           PYTHONPATH: .
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.15"
+      - run: uv run --no-dev --group lint ruff check --output-format github .
   fuzz:
     runs-on: ubuntu-latest
     steps:

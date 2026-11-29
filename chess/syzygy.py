@@ -1952,7 +1952,8 @@ class Tablebase:
         self.close()
 
 
-def open_tablebase(directory: _StrPath, *, load_wdl: bool = True, load_dtz: bool = True, max_fds: int | None = 128, VariantBoard: type[chess.Board] = chess.Board) -> Tablebase:
+def open_tablebase(directory: _StrPath, *, load_wdl: bool = True, load_dtz: bool = True, max_fds: int | None = 128,
+                   VariantBoard: type[chess.Board] = chess.Board) -> Tablebase:
     """
     Opens a collection of tables for probing. See
     :class:`~chess.syzygy.Tablebase`.

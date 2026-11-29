@@ -8,7 +8,6 @@ import os
 import os.path
 import pathlib
 import platform
-import random
 import shutil
 import sys
 import tempfile
@@ -1345,7 +1344,8 @@ class BoardTestCase(unittest.TestCase):
         board = chess.Board("4k3/8/8/8/8/8/8/4K3 w - - 0 1")
         epd = board.epd({"bm": [chess.Move.null()], "pv": [chess.Move.null(), chess.Move.from_uci("e8d8")], "sm": chess.Move.null(), "n": -1})
         self.assertEqual(epd, "4k3/8/8/8/8/8/8/4K3 w - - bm --; pv -- Kd8; sm --; n -1;")
-        self.assertEqual(chess.Board.from_epd(epd), (board, {"bm": [chess.Move.null()], "pv": [chess.Move.null(), chess.Move.from_uci("e8d8")], "sm": chess.Move.null(), "n": -1}))
+        self.assertEqual(chess.Board.from_epd(epd), (board, {
+            "bm": [chess.Move.null()], "pv": [chess.Move.null(), chess.Move.from_uci("e8d8")], "sm": chess.Move.null(), "n": -1}))
 
         # Test invalid opcode without operand.
         with self.assertRaises(ValueError):
@@ -2209,7 +2209,8 @@ class SquareSetTestCase(unittest.TestCase):
     def test_flip_ducktyping(self):
         bb = 0x1e22_2212_0e0a_1222
         squares = chess.SquareSet(bb)
-        for f in [chess.flip_vertical, chess.flip_horizontal, chess.flip_diagonal, chess.flip_anti_diagonal, chess.rotate_90, chess.rotate_180, chess.rotate_270]:
+        for f in [chess.flip_vertical, chess.flip_horizontal, chess.flip_diagonal, chess.flip_anti_diagonal,
+                  chess.rotate_90, chess.rotate_180, chess.rotate_270]:
             self.assertEqual(int(f(squares)), f(bb))
             self.assertEqual(int(squares), bb)  # Not mutated
 
@@ -3134,7 +3135,8 @@ class PgnTestCase(unittest.TestCase):
         with self.assertRaises(ValueError):
             chess.pgn.TimeControl.from_pgn("40/abc")
 
-        for invalid in ["1/2/3", "300+1+2", "300+inf", "300+nand", "300+-2", "-300", "3_00", "+300", "300+.5", "300:", "40/300::60", " 300", "?300", "-1", "*60", "", "?", "0/300", "040/300"]:
+        for invalid in ["1/2/3", "300+1+2", "300+inf", "300+nand", "300+-2", "-300", "3_00", "+300", "300+.5", "300:",
+                        "40/300::60", " 300", "?300", "-1", "*60", "", "?", "0/300", "040/300"]:
             with self.assertRaises(ValueError, msg=invalid):
                 chess.pgn.TimeControl.from_pgn(invalid)
 
@@ -4392,7 +4394,8 @@ class EngineTestCase(unittest.TestCase):
 
         # Unknown tokens.
         board = chess.Board()
-        info = chess.engine._parse_uci_info("depth 1 unkown1 seldepth 2 unknown2 time 16 nodes 1 score cp 72 unknown3 wdl 249 747 4 multipv 1 uknown4 pv g1f3 g8f6 unknown5", board)
+        info = chess.engine._parse_uci_info("depth 1 unkown1 seldepth 2 unknown2 time 16 nodes 1 score cp 72 unknown3 "
+                                            "wdl 249 747 4 multipv 1 uknown4 pv g1f3 g8f6 unknown5", board)
         self.assertEqual(info["depth"], 1)
         self.assertEqual(info["seldepth"], 2)
         self.assertEqual(info["time"], 0.016)
@@ -5330,7 +5333,8 @@ class PackedSetupTestCase(unittest.TestCase):
                         board = chess.variant.from_packed(bytes.fromhex(packed), chess960=True)
                         self.assertIs(type(board), cls)
                         self.assertEqual(board, expected)
-                        self.assertEqual(board.fen(en_passant="fen", shredder=True, promoted=True), expected.fen(en_passant="fen", shredder=True, promoted=True))
+                        self.assertEqual(board.fen(en_passant="fen", shredder=True, promoted=True),
+                                         expected.fen(en_passant="fen", shredder=True, promoted=True))
 
                     self.assertEqual(expected.pack(en_passant="fen").hex(), row["packed"])
 
@@ -5403,7 +5407,8 @@ class PackedSetupTestCase(unittest.TestCase):
             board.pack()
 
         # Largest packed setup.
-        board = chess.variant.CrazyhouseBoard("QQQQQQQQ/QQQQQQQQ/QQQQQQQQ/QQQQKQQQ/qqqqkqqq/qqqqqqqq/qqqqqqqq/qqqqqqqq[QQQQQQQQQQQQQQQQ] b - - 4294967295 4294967295")
+        fen = "QQQQQQQQ/QQQQQQQQ/QQQQQQQQ/QQQQKQQQ/qqqqkqqq/qqqqqqqq/qqqqqqqq/qqqqqqqq[QQQQQQQQQQQQQQQQ] b - - 4294967295 4294967295"
+        board = chess.variant.CrazyhouseBoard(fen)
         board.promoted = board.occupied & ~board.kings
         self.assertEqual(len(board.pack()), 69)
         self.assertEqual(chess.variant.from_packed(board.pack()), board)

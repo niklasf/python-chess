@@ -828,7 +828,8 @@ class ThreeCheckBoard(chess.Board):
         self.remaining_checks[chess.WHITE] = wc
         self.remaining_checks[chess.BLACK] = bc
 
-    def epd(self, operations: Mapping[str, None | str | int | float | chess.Move | Iterable[chess.Move]] = {}, *, shredder: bool = False, en_passant: chess.EnPassantSpec = "legal", promoted: bool | None = None) -> str:
+    def epd(self, operations: Mapping[str, None | str | int | float | chess.Move | Iterable[chess.Move]] = {}, *, shredder: bool = False,
+            en_passant: chess.EnPassantSpec = "legal", promoted: bool | None = None) -> str:
         epd = [super().epd(shredder=shredder, en_passant=en_passant, promoted=promoted),
                "{:d}+{:d}".format(max(self.remaining_checks[chess.WHITE], 0),
                                   max(self.remaining_checks[chess.BLACK], 0))]
@@ -1125,7 +1126,8 @@ class CrazyhouseBoard(chess.Board):
         self.pockets[chess.WHITE] = white_pocket
         self.pockets[chess.BLACK] = black_pocket
 
-    def epd(self, operations: Mapping[str, None | str | int | float | chess.Move | Iterable[chess.Move]] = {}, *, shredder: bool = False, en_passant: chess.EnPassantSpec = "legal", promoted: bool | None = None) -> str:
+    def epd(self, operations: Mapping[str, None | str | int | float | chess.Move | Iterable[chess.Move]] = {}, *, shredder: bool = False,
+            en_passant: chess.EnPassantSpec = "legal", promoted: bool | None = None) -> str:
         epd = super().epd(operations, shredder=shredder, en_passant=en_passant, promoted=promoted)
         board_part, info_part = epd.split(" ", 1)
         return f"{board_part}[{str(self.pockets[chess.WHITE]).upper()}{self.pockets[chess.BLACK]}] {info_part}"

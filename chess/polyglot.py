@@ -453,13 +453,15 @@ class MemoryMappedReader:
         except ValueError:
             raise IndexError()
 
-    def get(self, board: chess.Board | int, default: Entry | None = None, *, minimum_weight: int = 1, exclude_moves: Container[chess.Move] = []) -> Entry | None:
+    def get(self, board: chess.Board | int, default: Entry | None = None, *, minimum_weight: int = 1,
+            exclude_moves: Container[chess.Move] = []) -> Entry | None:
         try:
             return self.find(board, minimum_weight=minimum_weight, exclude_moves=exclude_moves)
         except IndexError:
             return default
 
-    def choice(self, board: chess.Board | int, *, minimum_weight: int = 1, exclude_moves: Container[chess.Move] = [], random: random.Random | None = None) -> Entry:
+    def choice(self, board: chess.Board | int, *, minimum_weight: int = 1, exclude_moves: Container[chess.Move] = [],
+               random: random.Random | None = None) -> Entry:
         """
         Uniformly selects a random entry for the given position.
 
