@@ -1196,10 +1196,12 @@ class BaseBoard:
         return SquareSet(self.attackers_mask(color, square, None if occupied is None else SquareSet(occupied).mask))
 
     def pin_mask(self, color: Color, square: Square) -> Bitboard:
-        king = self.king(color)
-        if king is None:
-            return BB_ALL
+        mask = BB_ALL
+        for king in scan_reversed(self.occupied_co[color] & self.kings & ~self._effective_promoted()):
+            mask &= self._pin_mask(color, square, king)
+        return mask
 
+    def _pin_mask(self, color: Color, square: Square, king: Square) -> Bitboard:
         square_mask = BB_SQUARES[square]
 
         for attacks, sliders in [(BB_FILE_ATTACKS, self.rooks | self.queens),
@@ -2181,8 +2183,10 @@ class Board(BaseBoard):
             self.generate_pseudo_legal_ep(from_mask, to_mask))
 
     def checkers_mask(self) -> Bitboard:
-        king = self.king(self.turn)
-        return BB_EMPTY if king is None else self.attackers_mask(not self.turn, king)
+        checkers = BB_EMPTY
+        for king in scan_reversed(self.kings & self.occupied_co[self.turn]):
+            checkers |= self.attackers_mask(not self.turn, king)
+        return checkers
 
     def checkers(self) -> SquareSet:
         """
@@ -2219,9 +2223,12 @@ class Board(BaseBoard):
             self.pop()
 
     def is_into_check(self, move: Move) -> bool:
-        king = self.king(self.turn)
-        if king is None:
+        kings = self.kings & self.occupied_co[self.turn]
+        if not kings:
             return False
+        elif kings & (kings - 1):
+            return self._is_into_check_slow(move)
+        king = msb(kings)
 
         # If already in check, look if it is an evasion.
         checkers = self.attackers_mask(not self.turn, king)
@@ -2230,9 +2237,20 @@ class Board(BaseBoard):
 
         return not self._is_safe(king, self._slider_blockers(king), move)
 
+    def _is_into_check_slow(self, move: Move) -> bool:
+        # Can not castle out of check.
+        if self.is_castling(move) and self.is_check():
+            return True
+
+        self.push(move)
+        try:
+            return self.was_into_check()
+        finally:
+            self.pop()
+
     def was_into_check(self) -> bool:
-        king = self.king(not self.turn)
-        return king is not None and self.is_attacked_by(self.turn, king)
+        kings = self.kings & self.occupied_co[not self.turn]
+        return any(self.is_attacked_by(self.turn, king) for king in scan_reversed(kings))
 
     def is_pseudo_legal(self, move: Move) -> bool:
         # Null moves are not pseudo-legal.
@@ -4202,9 +4220,14 @@ class Board(BaseBoard):
         if self.is_variant_end():
             return
 
-        king_mask = self.kings & self.occupied_co[self.turn]
-        if king_mask:
-            king = msb(king_mask)
+        kings = self.kings & self.occupied_co[self.turn]
+        if kings & (kings - 1):
+            # Multiple kings (invalid position). Slow but simple.
+            for move in self.generate_pseudo_legal_moves(from_mask, to_mask):
+                if not self._is_into_check_slow(move):
+                    yield move
+        elif kings:
+            king = msb(kings)
             blockers = self._slider_blockers(king)
             checkers = self.attackers_mask(not self.turn, king)
             if checkers:

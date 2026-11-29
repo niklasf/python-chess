@@ -1943,6 +1943,36 @@ class BoardTestCase(unittest.TestCase):
         board = chess.Board("KKKK1kkk/8/8/8/8/8/8/8 w - - 0 1")
         self.assertEqual(board.king(chess.WHITE), None)
 
+        # All kings must be safe. Legality consistent with move generation.
+        for board in [
+            chess.Board("7r/8/8/8/8/8/8/K6K w - - 0 1"),
+            chess.Board("r7/8/8/8/8/8/8/K6K w - - 0 1"),
+            chess.Board("r6r/8/8/8/8/8/8/K6K w - - 0 1"),
+            chess.Board("r3k3/8/8/8/8/8/8/K3K3 w - - 0 1"),
+            chess.variant.CrazyhouseBoard("r6r/8/8/8/8/8/8/K6K[N] w - - 0 1"),
+            chess.variant.CrazyhouseBoard("r7/8/8/8/8/8/8/K3K3[N] w - - 0 1"),
+        ]:
+            self.assertTrue(board.is_check(), board)
+            legal_moves = list(board.generate_legal_moves())
+            for move in [*board.generate_pseudo_legal_moves(), *getattr(board, "generate_pseudo_legal_drops", list)()]:
+                self.assertEqual(board.is_legal(move), move in legal_moves, (board, move))
+            for move in legal_moves:
+                board.push(move)
+                self.assertFalse(any(board.is_attacked_by(board.turn, king) for king in board.pieces(chess.KING, not board.turn)), (board, move))
+                board.pop()
+
+        # Pins to multiple kings.
+        board = chess.Board("8/6b1/8/8/K2R3r/8/8/K7 w - - 0 1")
+        self.assertEqual(board.pin_mask(chess.WHITE, chess.D4), chess.BB_D4)
+        self.assertFalse(list(board.generate_legal_moves(chess.BB_D4)))
+        board.remove_piece_at(chess.G7)
+        self.assertEqual(board.pin_mask(chess.WHITE, chess.D4), chess.BB_RANK_4)
+        self.assertEqual(len(list(board.generate_legal_moves(chess.BB_D4))), 6)
+
+        # Checks to both kings can not be answered at once.
+        self.assertTrue(chess.Board("r6r/8/8/8/8/8/8/K6K w - - 0 1").is_checkmate())
+        self.assertTrue(chess.variant.CrazyhouseBoard("r6r/8/8/8/8/8/8/K6K[N] w - - 0 1").is_checkmate())
+
 
 class LegalMoveGeneratorTestCase(unittest.TestCase):
 

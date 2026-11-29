@@ -1022,18 +1022,16 @@ class CrazyhouseBoard(chess.Board):
                 str(self.pockets[chess.WHITE]), str(self.pockets[chess.BLACK]))
 
     def legal_drop_squares_mask(self) -> chess.Bitboard:
-        king = self.king(self.turn)
-        if king is None:
-            return ~self.occupied
-
-        king_attackers = self.attackers_mask(not self.turn, king)
-
-        if not king_attackers:
-            return ~self.occupied
-        elif chess.popcount(king_attackers) == 1:
-            return chess.between(king, chess.msb(king_attackers)) & ~self.occupied
-        else:
-            return chess.BB_EMPTY
+        mask = ~self.occupied
+        for king in chess.scan_reversed(self.kings & self.occupied_co[self.turn]):
+            king_attackers = self.attackers_mask(not self.turn, king)
+            if not king_attackers:
+                pass
+            elif chess.popcount(king_attackers) == 1:
+                mask &= chess.between(king, chess.msb(king_attackers))
+            else:
+                return chess.BB_EMPTY
+        return mask
 
     def legal_drop_squares(self) -> chess.SquareSet:
         """
