@@ -134,4 +134,7 @@ jobs:
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "python-chess $GITHUB_REF_NAME" --notes-file release-notes.md
+        run: |
+          prerelease=()
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || prerelease=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" --verify-tag "${prerelease[@]}" --title "python-chess $GITHUB_REF_NAME" --notes-file release-notes.md
