@@ -1,8 +1,8 @@
 """
 A chess library with move generation and validation,
-Polyglot opening book probing, PGN reading and writing,
-Gaviota tablebase probing, Syzygy tablebase probing, ChessTB tablebase probing,
-and XBoard/UCI engine communication.
+PGN reading and writing, Polyglot opening book probing,
+Syzygy and ChessTB endgame tablebase probing,
+and UCI/XBoard engine communication.
 """
 
 from __future__ import annotations
