@@ -100,4 +100,4 @@ jobs:
       - run: uv build
       - run: uv run twine check --strict dist/*
       - run: .github/workflows/setup-ubuntu-latest.sh
-      - run: uv run --no-dev python -m doctest README.rst
+      - run: uv run --no-dev python -m doctest README.rst docs/*.rst chess/*.py

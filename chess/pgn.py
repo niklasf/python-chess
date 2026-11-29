@@ -1682,8 +1682,8 @@ class GameBuilder(BaseVisitor[GameT]):
         >>> import chess.pgn
         >>>
         >>> class MyGameBuilder(chess.pgn.GameBuilder):
-        >>>     def handle_error(self, error: Exception) -> None:
-        >>>         pass  # Ignore error
+        ...     def handle_error(self, error: Exception) -> None:
+        ...         pass  # Ignore error
         >>>
         >>> pgn = open("data/pgn/kasparov-deep-blue-1997.pgn")
         >>>
@@ -1914,7 +1914,8 @@ class FileExporter(StringExporterMixin, BaseVisitor[int]):
     >>>
     >>> new_pgn = open("/dev/null", "w", encoding="utf-8")
     >>> exporter = chess.pgn.FileExporter(new_pgn)
-    >>> game.accept(exporter)
+    >>> game.accept(exporter)  # Number of characters written
+    96
     """
 
     def __init__(self, handle: TextIO, *, columns: int | None = 80, headers: bool = True, comments: bool = True, variations: bool = True):
@@ -2258,11 +2259,11 @@ def read_headers(handle: TextIO) -> Headers | None:
     ...     pgn.seek(offset)
     ...     chess.pgn.read_game(pgn)  # doctest: +ELLIPSIS
     0
-    <Game at ... ('Garry Kasparov' vs. 'Deep Blue (Computer)', 1997.??.??)>
+    <Game at ... ('Garry Kasparov' vs. 'Deep Blue (Computer)', '1997.??.??' at '01')>
     1436
-    <Game at ... ('Garry Kasparov' vs. 'Deep Blue (Computer)', 1997.??.??)>
+    <Game at ... ('Garry Kasparov' vs. 'Deep Blue (Computer)', '1997.??.??' at '03')>
     3067
-    <Game at ... ('Garry Kasparov' vs. 'Deep Blue (Computer)', 1997.??.??)>
+    <Game at ... ('Garry Kasparov' vs. 'Deep Blue (Computer)', '1997.??.??' at '05')>
     """
     return read_game(handle, Visitor=HeadersBuilder)
 

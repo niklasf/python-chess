@@ -13,7 +13,7 @@ python-chess supports several chess variants.
 >>> type(board).xboard_variant
 'giveaway'
 >>> type(board).starting_fen
-'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1'
+'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
 ================ ========================================= ============= ============
 Variant          Board class                               UCI/XBoard    Syzygy
@@ -96,10 +96,10 @@ This is automatically managed.
 
 >>> import chess.engine
 >>>
->>> engine = chess.engine.SimpleEngine.popen_uci("stockfish-mv")
+>>> engine = chess.engine.SimpleEngine.popen_uci("stockfish-mv")  # doctest: +SKIP
 >>>
 >>> board = chess.variant.RacingKingsBoard()
->>> result = engine.play(board, chess.engine.Limit(time=1.0))
+>>> result = engine.play(board, chess.engine.Limit(time=1.0))  # doctest: +SKIP
 
 Syzygy
 ------

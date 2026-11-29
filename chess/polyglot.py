@@ -522,8 +522,8 @@ def open_reader(path: StrOrBytesPath) -> MemoryMappedReader:
     >>> with chess.polyglot.open_reader("data/polyglot/performance.bin") as reader:
     ...    for entry in reader.find_all(board):
     ...        print(entry.move, entry.weight, entry.learn)
-    e2e4 1 0
-    d2d4 1 0
-    c2c4 1 0
+    e2e4 1 486544384
+    d2d4 1 5120
+    c2c4 1 3825144832
     """
     return MemoryMappedReader(path)

@@ -19,7 +19,7 @@ you can do it like this:
 >>> game.headers["Event"] = "Example"
 >>> node = game.add_variation(chess.Move.from_uci("e2e4"))
 >>> node = node.add_variation(chess.Move.from_uci("e7e5"))
->>> node.comment = "Comment"
+>>> node.comments = ["Comment"]
 >>>
 >>> print(game)
 [Event "Example"]
