@@ -1341,6 +1341,12 @@ class BoardTestCase(unittest.TestCase):
         self.assertEqual(operations, {"en_passant": "x"})
         self.assertEqual(board.epd(operations), "4k3/8/8/8/8/8/8/4K3 w - - en_passant \"x\";")
 
+        # Test null moves.
+        board = chess.Board("4k3/8/8/8/8/8/8/4K3 w - - 0 1")
+        epd = board.epd({"bm": [chess.Move.null()], "pv": [chess.Move.null(), chess.Move.from_uci("e8d8")], "sm": chess.Move.null(), "n": -1})
+        self.assertEqual(epd, "4k3/8/8/8/8/8/8/4K3 w - - bm --; pv -- Kd8; sm --; n -1;")
+        self.assertEqual(chess.Board.from_epd(epd), (board, {"bm": [chess.Move.null()], "pv": [chess.Move.null(), chess.Move.from_uci("e8d8")], "sm": chess.Move.null(), "n": -1}))
+
         # Test invalid opcode without operand.
         with self.assertRaises(ValueError):
             chess.Board.from_epd("4k3/8/8/8/8/8/8/4K3 w - - ,;")

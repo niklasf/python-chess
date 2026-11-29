@@ -3357,7 +3357,11 @@ class Board(BaseBoard):
                     operand = ch
                     state = "san"
             elif state == "numeric":
-                if ch is None or ch == ";":
+                if operand == "-" and ch == "-":
+                    # Not a number, but a null move.
+                    operand += ch
+                    state = "san"
+                elif ch is None or ch == ";":
                     if "." in operand or "e" in operand or "E" in operand:
                         parsed = float(operand)
                         if not math.isfinite(parsed):
