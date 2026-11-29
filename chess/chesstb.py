@@ -41,6 +41,7 @@ def _side_index(color: chess.Color) -> int:
 
 # --- Square transforms (src/probe/position_index.cpp) ---
 
+
 def _apply_transform(bb: int, t: int) -> int:
     """Symmetry transform mask on every square of a bitboard: 1 mirrors the
     files, 2 the ranks, 4 then the a1-h8 diagonal."""
@@ -79,31 +80,26 @@ def _binom(n: int, k: int) -> int:
 
 
 _MAT_WEIGHT = {  # (color, type) -> base-9 digit weight, P..Q for white then black; kings 0
-    (c, t): 0 if t == chess.KING else 9 ** (t - chess.PAWN + (0 if c == chess.WHITE else 5))
-    for c in chess.COLORS for t in chess.PIECE_TYPES
+    (c, t): 0 if t == chess.KING else 9 ** (t - chess.PAWN + (0 if c == chess.WHITE else 5)) for c in chess.COLORS for t in chess.PIECE_TYPES
 }
 
 
-def _full_material_key(pieces: list[tuple[chess.Color, chess.PieceType]], has_pair: bool = False,
-                      castling_rights: tuple[int, int] = (0, 0)) -> _MaterialKey:
+def _full_material_key(pieces: list[tuple[chess.Color, chess.PieceType]], has_pair: bool = False, castling_rights: tuple[int, int] = (0, 0)) -> _MaterialKey:
     """The base-9 count word, then the pair flag and rights code as
     tiebreaks. KRKr and KrKR differ only in the code, so compare these whole.
     Rooks holding a right count in the word, so KrK orders ahead of KKr; the
     pair's pawns don't, as one of each color can't tip it."""
     w, b = castling_rights
-    word = (sum(_MAT_WEIGHT[(c, t)] for c, t in pieces)
-            + w * _MAT_WEIGHT[(chess.WHITE, chess.ROOK)] + b * _MAT_WEIGHT[(chess.BLACK, chess.ROOK)])
+    word = sum(_MAT_WEIGHT[(c, t)] for c, t in pieces) + w * _MAT_WEIGHT[(chess.WHITE, chess.ROOK)] + b * _MAT_WEIGHT[(chess.BLACK, chess.ROOK)]
     return (word, has_pair, w * 3 + b)
 
 
 # --- Piece_Config (src/chess/piece_config.h): white is the stronger side ---
-_STRENGTH = {chess.QUEEN: 900, chess.ROOK: 500, chess.BISHOP: 330, chess.KNIGHT: 320,
-             chess.PAWN: 100, chess.KING: 0}
+_STRENGTH = {chess.QUEEN: 900, chess.ROOK: 500, chess.BISHOP: 330, chess.KNIGHT: 320, chess.PAWN: 100, chess.KING: 0}
 _TYPE_ORDER = {chess.KING: 0, chess.QUEEN: 1, chess.ROOK: 2, chess.BISHOP: 3, chess.KNIGHT: 4, chess.PAWN: 5}
 
 
-def _composition_key(pieces: list[tuple[chess.Color, chess.PieceType]],
-                     color: chess.Color) -> list[int]:
+def _composition_key(pieces: list[tuple[chess.Color, chess.PieceType]], color: chess.Color) -> list[int]:
     """Piece counts for `color` by type: the side-ordering tiebreak when
     strengths are equal."""
     counts = [0] * 7
@@ -118,12 +114,22 @@ class _PieceConfig:
     white's first. `has_pair` marks an opposing pawn pair ('p'), indexed
     jointly and left out of `pieces`."""
 
-    __slots__ = ("pieces", "has_pair", "castling_rights", "base_key", "mirr_key",
-                 "mirrored", "has_castling", "castling_code", "min_key",
-                 "cache_key", "num_pieces", "is_bare_kings")
+    __slots__ = (
+        "pieces",
+        "has_pair",
+        "castling_rights",
+        "base_key",
+        "mirr_key",
+        "mirrored",
+        "has_castling",
+        "castling_code",
+        "min_key",
+        "cache_key",
+        "num_pieces",
+        "is_bare_kings",
+    )
 
-    def __init__(self, pieces: list[tuple[chess.Color, chess.PieceType]],
-                 has_pair: bool = False, castling_rights: tuple[int, int] = (0, 0)):
+    def __init__(self, pieces: list[tuple[chess.Color, chess.PieceType]], has_pair: bool = False, castling_rights: tuple[int, int] = (0, 0)):
         wr, br = castling_rights
         ws = sum(_STRENGTH[t] for c, t in pieces if c == chess.WHITE)
         bs = sum(_STRENGTH[t] for c, t in pieces if c == chess.BLACK)
@@ -151,8 +157,7 @@ class _PieceConfig:
         self.has_pair = has_pair
         self.castling_rights = (wr, br)
         self.base_key = _full_material_key(pieces, has_pair, (wr, br))
-        self.mirr_key = _full_material_key(
-            [(not c, t) for c, t in pieces], has_pair, (br, wr))
+        self.mirr_key = _full_material_key([(not c, t) for c, t in pieces], has_pair, (br, wr))
         self.has_castling = wr + br > 0
         # Tiebreak below `min_key`: KRKr and KrKR differ only here. Fewer white
         # rights sort first, as white's slots weigh less in the key.
@@ -162,8 +167,7 @@ class _PieceConfig:
         self.cache_key: _CacheKey = (self.min_key, has_pair, self.castling_code)
         self.num_pieces = len(pieces)
         # `num_pieces` counts free men only (KpKp has 2), so test bare kings here.
-        self.is_bare_kings = (self.num_pieces <= 2 and not has_pair
-                              and not self.has_castling)
+        self.is_bare_kings = self.num_pieces <= 2 and not has_pair and not self.has_castling
 
     def name(self) -> str:
         s = []
@@ -194,13 +198,10 @@ class _PieceConfig:
         return "".join(s)
 
 
-_PIECE_CONFIG_CACHE: dict[tuple[tuple[tuple[chess.Color, chess.PieceType], ...], bool,
-                                tuple[int, int]],
-                          _PieceConfig] = {}
+_PIECE_CONFIG_CACHE: dict[tuple[tuple[tuple[chess.Color, chess.PieceType], ...], bool, tuple[int, int]], _PieceConfig] = {}
 
 
-def _piece_config(pieces: list[tuple[chess.Color, chess.PieceType]], has_pair: bool = False,
-                 castling_rights: tuple[int, int] = (0, 0)) -> _PieceConfig:
+def _piece_config(pieces: list[tuple[chess.Color, chess.PieceType]], has_pair: bool = False, castling_rights: tuple[int, int] = (0, 0)) -> _PieceConfig:
     """A shared :class:`_PieceConfig` for this material. Immutable and cheap,
     so a racing build needs no lock."""
     key = (tuple(sorted(pieces)), has_pair, castling_rights)
@@ -211,8 +212,7 @@ def _piece_config(pieces: list[tuple[chess.Color, chess.PieceType]], has_pair: b
     return cfg
 
 
-def _material_from_board(board: chess.Board, excluded: int = 0
-                         ) -> list[tuple[chess.Color, chess.PieceType]]:
+def _material_from_board(board: chess.Board, excluded: int = 0) -> list[tuple[chess.Color, chess.PieceType]]:
     """The men on `board` as (color, piece type), squares in `excluded` left
     out."""
     keep = ~excluded
@@ -225,21 +225,31 @@ def _material_from_board(board: chess.Board, excluded: int = 0
     return out
 
 
-def _piece_config_from_board(board: chess.Board, rooks: int,
-                             pair: tuple[int, int] | None) -> tuple[_PieceConfig, bool]:
+def _piece_config_from_board(board: chess.Board, rooks: int, pair: tuple[int, int] | None) -> tuple[_PieceConfig, bool]:
     """(_PieceConfig, mirrored?) of the table for the board's material, less the
     `rooks` holding a right and the opposing `pair` squares, as marks;
     mirrored if colors had to swap to put the stronger side on white."""
     excluded = rooks if pair is None else rooks | chess.BB_SQUARES[pair[0]] | chess.BB_SQUARES[pair[1]]
-    rights = (chess.popcount(rooks & board.occupied_co[chess.WHITE]),
-              chess.popcount(rooks & board.occupied_co[chess.BLACK]))
+    rights = (chess.popcount(rooks & board.occupied_co[chess.WHITE]), chess.popcount(rooks & board.occupied_co[chess.BLACK]))
     cfg = _piece_config(_material_from_board(board, excluded), pair is not None, rights)
     return cfg, cfg.mirrored
 
 
 # --- Piece_Class enum (src/chess/piece_config.h) ---
-(_BLACK_KINGS, _BLACK_KNIGHTS, _BLACK_BISHOPS, _BLACK_ROOKS, _BLACK_QUEENS, _BLACK_PAWNS,
- _WHITE_KINGS, _WHITE_KNIGHTS, _WHITE_BISHOPS, _WHITE_ROOKS, _WHITE_QUEENS, _WHITE_PAWNS) = range(12)
+(
+    _BLACK_KINGS,
+    _BLACK_KNIGHTS,
+    _BLACK_BISHOPS,
+    _BLACK_ROOKS,
+    _BLACK_QUEENS,
+    _BLACK_PAWNS,
+    _WHITE_KINGS,
+    _WHITE_KNIGHTS,
+    _WHITE_BISHOPS,
+    _WHITE_ROOKS,
+    _WHITE_QUEENS,
+    _WHITE_PAWNS,
+) = range(12)
 _PIECE_CLASS_NB = 12
 
 _PTCLASS = {chess.KING: 0, chess.KNIGHT: 1, chess.BISHOP: 2, chess.ROOK: 3, chess.QUEEN: 4, chess.PAWN: 5}
@@ -308,13 +318,11 @@ class _KingSliceManager:
             for bk in range(64):
                 if bk == wk or chess.BB_KING_ATTACKS[wk] & chess.BB_SQUARES[bk]:
                     continue
-                if (sym == _SYM_DIHEDRAL_8 and _MAIN_DIAG & chess.BB_SQUARES[wk]
-                        and _ABOVE_DIAG & chess.BB_SQUARES[bk]):
+                if sym == _SYM_DIHEDRAL_8 and _MAIN_DIAG & chess.BB_SQUARES[wk] and _ABOVE_DIAG & chess.BB_SQUARES[bk]:
                     continue
                 sid = self.num_slices
                 self.num_slices += 1
-                stab = 1 if (sym == _SYM_DIHEDRAL_8 and _MAIN_DIAG & chess.BB_SQUARES[wk]
-                             and _MAIN_DIAG & chess.BB_SQUARES[bk]) else 0
+                stab = 1 if (sym == _SYM_DIHEDRAL_8 and _MAIN_DIAG & chess.BB_SQUARES[wk] and _MAIN_DIAG & chess.BB_SQUARES[bk]) else 0
                 self.pair[wk * 64 + bk] = [sid, 0, stab]
 
         for wk in range(64):
@@ -441,8 +449,7 @@ class _CastlingGroup:
 
     def __init__(self, white_rights: int, black_rights: int):
         self.rights = (white_rights, black_rights)
-        self.side = (self._side_placements(white_rights),
-                     self._side_placements(black_rights))
+        self.side = (self._side_placements(white_rights), self._side_placements(black_rights))
         w_side, b_side = self.side
         self.b_span = max(len(b_side), 1)
         self.table_size = max(len(w_side), 1) * self.b_span
@@ -475,10 +482,8 @@ class _CastlingGroup:
 # Geometry only, so all are built at import.
 _KSM: dict[int, _KingSliceManager] = {sym: _KingSliceManager(sym) for sym in (_SYM_FILE_MIRROR, _SYM_DIHEDRAL_8)}
 _CASTLE_KSM: dict[tuple[int, int], _CastlingKingSliceManager] = {
-    (w, b): _CastlingKingSliceManager(w, b)
-    for w in range(_CastlingGroup.MAX_RIGHTS + 1)
-    for b in range(_CastlingGroup.MAX_RIGHTS + 1)
-    if w or b}
+    (w, b): _CastlingKingSliceManager(w, b) for w in range(_CastlingGroup.MAX_RIGHTS + 1) for b in range(_CastlingGroup.MAX_RIGHTS + 1) if w or b
+}
 
 
 # --- Pawn_Slice_Manager (src/egtb/pawn_slice_manager.cpp) ---
@@ -492,7 +497,7 @@ class _PairGroup:
         self.black: list[int] = []
         self._inv: dict[tuple[int, int], int] = {}
         for f in range(8):
-            for wr in range(1, 6):          # ranks 2..6
+            for wr in range(1, 6):  # ranks 2..6
                 for br in range(wr + 1, 7):  # ranks 3..7
                     w = chess.square(f, wr)
                     b = chess.square(f, br)
@@ -507,9 +512,12 @@ class _PairGroup:
 
     @staticmethod
     def is_opposing_pair(w: int, b: int) -> bool:
-        return (chess.square_file(w) == chess.square_file(b)
-                and chess.square_rank(w) >= 1 and chess.square_rank(b) <= 6
-                and chess.square_rank(w) < chess.square_rank(b))
+        return (
+            chess.square_file(w) == chess.square_file(b)
+            and chess.square_rank(w) >= 1
+            and chess.square_rank(b) <= 6
+            and chess.square_rank(w) < chess.square_rank(b)
+        )
 
     @staticmethod
     def canonical_pair(white: int, black: int) -> tuple[int, int] | None:
@@ -535,8 +543,7 @@ class _PawnSliceManager:
         self.pair_group = pair_group
         self.white_group = white_group
         self.black_group = black_group
-        self.has_pawns = (pair_group is not None
-                          or white_group is not None or black_group is not None)
+        self.has_pawns = pair_group is not None or white_group is not None or black_group is not None
         self.pair_table_size = pair_group.table_size if pair_group else 1
         self.white_table_size = white_group.table_size if white_group else 1
         self.black_table_size = black_group.table_size if black_group else 1
@@ -605,7 +612,7 @@ class _PawnSliceManager:
                     survivors = white_candidates[w_idx] & candidates
                     for wsq in chess.scan_forward(white):
                         survivors &= before[wsq]
-                    self._survivor_bits[offset:offset + row_bytes] = survivors.to_bytes(row_bytes, "little")
+                    self._survivor_bits[offset : offset + row_bytes] = survivors.to_bytes(row_bytes, "little")
                     num_slices += chess.popcount(survivors)
                 offset += row_bytes
         self.num_slices = num_slices
@@ -613,8 +620,7 @@ class _PawnSliceManager:
         running = 0
         for blk in range(len(rank_before)):
             rank_before[blk] = running
-            running += chess.popcount(int.from_bytes(
-                self._survivor_bits[blk * 8:blk * 8 + 8], "little"))
+            running += chess.popcount(int.from_bytes(self._survivor_bits[blk * 8 : blk * 8 + 8], "little"))
         self._rank_before_block = rank_before
 
     def lookup(self, pair_w: int, pair_b: int, white: int, black: int) -> int:
@@ -631,11 +637,9 @@ class _PawnSliceManager:
             return b_idx * self.white_free_size + rank
         # With a pair: the cell's rank among the bitmap's survivors.
         w_idx = self.white_group.index_of(white) if self.white_group else 0
-        cart = (self.pair_group.index_of(pair_w, pair_b)
-                + w_idx * self.pair_table_size
-                + b_idx * self.pair_table_size * self.white_table_size)
+        cart = self.pair_group.index_of(pair_w, pair_b) + w_idx * self.pair_table_size + b_idx * self.pair_table_size * self.white_table_size
         blk, off = divmod(cart, 64)
-        word = int.from_bytes(self._survivor_bits[blk * 8:blk * 8 + 8], "little")
+        word = int.from_bytes(self._survivor_bits[blk * 8 : blk * 8 + 8], "little")
         return self._rank_before_block[blk] + chess.popcount(word & ((1 << off) - 1))
 
 
@@ -668,8 +672,7 @@ class _PositionIndexConfig:
         counts: dict[tuple[int, int], int] = {}
         for c, t in cfg.pieces:
             counts[(c, t)] = counts.get((c, t), 0) + 1
-        has_pawns = (counts.get((chess.WHITE, chess.PAWN), 0) > 0
-                     or counts.get((chess.BLACK, chess.PAWN), 0) > 0 or cfg.has_pair)
+        has_pawns = counts.get((chess.WHITE, chess.PAWN), 0) > 0 or counts.get((chess.BLACK, chess.PAWN), 0) > 0 or cfg.has_pair
         self.ksm: _KingSliceManager | _CastlingKingSliceManager
         if cfg.has_castling:
             self.sym = _SYM_NONE
@@ -688,8 +691,7 @@ class _PositionIndexConfig:
                 pcl = _make_piece_class(c, t)
                 self.groups[pcl] = _PieceGroup(t, n)
 
-        self.psm = _pawn_slice_mgr(cfg.has_pair, counts.get((chess.WHITE, chess.PAWN), 0),
-                                  counts.get((chess.BLACK, chess.PAWN), 0))
+        self.psm = _pawn_slice_mgr(cfg.has_pair, counts.get((chess.WHITE, chess.PAWN), 0), counts.get((chess.BLACK, chess.PAWN), 0))
         self.num_pawn_slices = self.psm.num_slices
 
         self.populated: list[int] = []
@@ -726,13 +728,10 @@ class _PositionIndexConfig:
             # A castling slice is keyed by the pinned rooks too, which ride in
             # it rather than in their rook class.
             castling_rooks = board.clean_castling_rights()
-            ksid = self.ksm.slice_of(wk, bk,
-                                     castling_rooks & board.occupied_co[chess.WHITE],
-                                     castling_rooks & board.occupied_co[chess.BLACK])
+            ksid = self.ksm.slice_of(wk, bk, castling_rooks & board.occupied_co[chess.WHITE], castling_rooks & board.occupied_co[chess.BLACK])
             if ksid == -1:
                 return None
-            within_idx = {c: self.groups[c].index_of(boards[c] & ~castling_rooks)
-                          for c in self.populated}
+            within_idx = {c: self.groups[c].index_of(boards[c] & ~castling_rooks) for c in self.populated}
         else:
             # The symmetry that takes the kings to their slice's squares,
             # applied to every man.
@@ -747,8 +746,7 @@ class _PositionIndexConfig:
             if stabilizer:
                 # Both kings on the diagonal: the a1-h8 mirror keeps their
                 # slice, so the men take whichever side ranks lower.
-                alt_idx = {c: self.groups[c].index_of(chess.flip_diagonal(boards[c]))
-                           for c in self.populated}
+                alt_idx = {c: self.groups[c].index_of(chess.flip_diagonal(boards[c])) for c in self.populated}
                 cur = sum(self.weights[c] * within_idx[c] for c in self.populated)
                 alt = sum(self.weights[c] * alt_idx[c] for c in self.populated)
                 if alt < cur:
@@ -791,8 +789,7 @@ def _pawn_slice_mgr(has_pair: bool, white_pawns: int, black_pawns: int) -> _Pawn
 
 # --- On-disk framing (src/egtb/egtb_format.h, src/util/{memory,mono_uint_vec}.h) ---
 
-_WDL_MAGIC, _DTZ_MAGIC, _DTC_MAGIC, _DTM_MAGIC, _DTM50_MAGIC = (
-    0x9bd1e3a6, 0x2ec8b161, 0x2ec8b17e, 0xab57c134, 0xab57c151)
+_WDL_MAGIC, _DTZ_MAGIC, _DTC_MAGIC, _DTM_MAGIC, _DTM50_MAGIC = (0x9BD1E3A6, 0x2EC8B161, 0x2EC8B17E, 0xAB57C134, 0xAB57C151)
 _SINGULAR_FLAG = 0x80
 _DROPPED_FLAG = 0x40
 _LOSS_ONLY_FLAG = 0x20
@@ -821,9 +818,9 @@ _LOSE, _BLESSED_LOSS, _DRAW, _CURSED_WIN, _WIN, _ILLEGAL = 0, 1, 2, 3, 4, 7
 
 
 def _wdl_from_storage(s: int) -> int:
-    if s == 6:   # BOUNDARY_WIN
+    if s == 6:  # BOUNDARY_WIN
         return _WIN
-    if s == 5:   # BOUNDARY_LOSS
+    if s == 5:  # BOUNDARY_LOSS
         return _LOSE
     return s
 
@@ -842,7 +839,7 @@ class _Serial:
         return v
 
     def _le(self, size: int) -> int:
-        v = int.from_bytes(bytes(self.d[self.pos:self.pos + size]), "little")
+        v = int.from_bytes(bytes(self.d[self.pos : self.pos + size]), "little")
         self.pos += size
         return v
 
@@ -881,8 +878,8 @@ def _read_u64le(buf: Any, offset: int) -> int:
         try:
             return _U64LE.unpack_from(buf, offset)[0]  # type: ignore[no-any-return]
         except struct.error:
-            return int.from_bytes(buf[offset:offset + 8], "little")
-    return int.from_bytes(bytes(buf[offset:offset + 8]), "little")
+            return int.from_bytes(buf[offset : offset + 8], "little")
+    return int.from_bytes(bytes(buf[offset : offset + 8]), "little")
 
 
 def _compressed_block(chunk: Any) -> Any:
@@ -897,8 +894,7 @@ class _MonoUintVec:
     """Block-sampled delta coder for a monotone uint64 sequence, addressed as
     `base` into the table's buffer rather than a slice of it."""
 
-    def __init__(self, blob: Any, base: int, num_values: int, log2_bu: int,
-                 sample_width: int, offset_width: int):
+    def __init__(self, blob: Any, base: int, num_values: int, log2_bu: int, sample_width: int, offset_width: int):
         self.blob = blob
         self.base = base
         self.num_values = num_values
@@ -911,8 +907,7 @@ class _MonoUintVec:
     @staticmethod
     def on_disk_bytes(num_values: int, log2_bu: int, sample_width: int, offset_width: int) -> int:
         num_samples = _ceil_div(num_values, 1 << log2_bu)
-        return (_ceil_div(num_samples * sample_width, 8)
-                + _ceil_div(num_values * offset_width, 8))
+        return _ceil_div(num_samples * sample_width, 8) + _ceil_div(num_values * offset_width, 8)
 
     def _read_bits(self, base_off: int, bitpos: int, width: int) -> int:
         if width == 0:
@@ -938,7 +933,6 @@ class _MonoUintVec:
 
 
 class _Min0UintVec:
-
     def __init__(self, data: Any, base: int, size: int, width: int):
         self.data = data
         self.base = base
@@ -966,18 +960,17 @@ class _Min0UintVec:
 
 # --- LZ4 block decompression ---
 
+
 def _lz4_decompress_block(src: memoryview, expected_size: int, dict_bytes: bytes = b"") -> bytes:
     """Decompress an LZ4 *block* (not frame), `dict_bytes` logically preceding
     the output. Uses `python-lz4 <https://pypi.org/project/lz4/>`_ where
     installed, else :func:`_lz4_decompress_block_python`."""
     if _lz4_block is not None:
-        return bytes(_lz4_block.decompress(src, uncompressed_size=expected_size,
-                                           dict=dict_bytes or None))
+        return bytes(_lz4_block.decompress(src, uncompressed_size=expected_size, dict=dict_bytes or None))
     return _lz4_decompress_block_python(src, expected_size, dict_bytes)
 
 
-def _lz4_decompress_block_python(src: memoryview, expected_size: int,
-                                dict_bytes: bytes = b"") -> bytes:
+def _lz4_decompress_block_python(src: memoryview, expected_size: int, dict_bytes: bytes = b"") -> bytes:
     out = bytearray(dict_bytes)
     base = len(dict_bytes)
     si = 0
@@ -993,7 +986,7 @@ def _lz4_decompress_block_python(src: memoryview, expected_size: int,
                 lit_len += b
                 if b != 255:
                     break
-        out += src[si:si + lit_len]
+        out += src[si : si + lit_len]
         si += lit_len
         if si >= n:
             break
@@ -1116,8 +1109,7 @@ class _TableFile:
     _data: Any | None = None
     _reader: _Serial | None = None
 
-    def __init__(self, cfg: _PieceConfig, path: str,
-                 cache: _BlockCache | None = None):
+    def __init__(self, cfg: _PieceConfig, path: str, cache: _BlockCache | None = None):
         self.cfg = cfg
         self.index_cfg = _PositionIndexConfig(cfg)
         self.cache = cache if cache is not None else _BlockCache(_DEFAULT_BLOCK_CACHE_BYTES)
@@ -1236,9 +1228,9 @@ class _TableFile:
 
 # --- WDL table file (src/probe/wdl_file.cpp) ---
 
+
 class _WDLPerColor(_PerColor):
-    __slots__ = ("order", "radix", "block_size", "tail_size", "block_cnt",
-                 "data_size", "offsets", "buf", "data_off", "lz4_dict", "single_val")
+    __slots__ = ("order", "radix", "block_size", "tail_size", "block_cnt", "data_size", "offsets", "buf", "data_off", "lz4_dict", "single_val")
     order: list[int]
     radix: list[int]
     block_size: int
@@ -1284,7 +1276,7 @@ class _WDLFile(_TableFile):
             assert pc is not None
             dict_size = r.u16()
             start = r.caret()
-            pc.lz4_dict = bytes(r.d[start:start + dict_size])
+            pc.lz4_dict = bytes(r.d[start : start + dict_size])
             r.advance(dict_size)
         for c in range(2):
             if self.is_singular[c] or self.is_dropped[c]:
@@ -1296,11 +1288,9 @@ class _WDLFile(_TableFile):
             offset_width = r.u8()
             r.advance(1)  # usz_width
             mono_off = r.caret()
-            mono_bytes = _MonoUintVec.on_disk_bytes(pc.block_cnt + 1, log2_bu,
-                                                   sample_width, offset_width)
+            mono_bytes = _MonoUintVec.on_disk_bytes(pc.block_cnt + 1, log2_bu, sample_width, offset_width)
             r.advance(mono_bytes)
-            pc.offsets = _MonoUintVec(r.d, mono_off, pc.block_cnt + 1, log2_bu,
-                                     sample_width, offset_width)
+            pc.offsets = _MonoUintVec(r.d, mono_off, pc.block_cnt + 1, log2_bu, sample_width, offset_width)
         for c in range(2):
             if self.is_singular[c] or self.is_dropped[c]:
                 continue
@@ -1314,11 +1304,8 @@ class _WDLFile(_TableFile):
     def _decode_block(self, pc: _WDLPerColor, block_id: int) -> bytes:
         doff, dnext = pc.offsets.get2(block_id)
         dsz = dnext - doff
-        out_sz = (pc.tail_size if (block_id == pc.block_cnt - 1 and pc.tail_size != 0)
-                  else pc.block_size)
-        blk = _lz4_decompress_block(
-            _compressed_block(pc.buf[pc.data_off + doff:pc.data_off + doff + dsz]),
-            out_sz, pc.lz4_dict)
+        out_sz = pc.tail_size if (block_id == pc.block_cnt - 1 and pc.tail_size != 0) else pc.block_size
+        blk = _lz4_decompress_block(_compressed_block(pc.buf[pc.data_off + doff : pc.data_off + doff + dsz]), out_sz, pc.lz4_dict)
         pc._blocks[block_id] = blk
         self.cache.record(pc, block_id, len(blk))
         return blk
@@ -1364,6 +1351,7 @@ def _exists_case_exact(path: str) -> bool:
 
 # --- Probe helpers (src/probe/probe.cpp) ---
 
+
 def _mirror_for_canonical(board: chess.Board) -> chess.Board:
     """Swap colors, rank-mirror the board and flip the side to move."""
     out = board.copy(stack=False)
@@ -1373,16 +1361,22 @@ def _mirror_for_canonical(board: chess.Board) -> chess.Board:
 
 # --- WDL helpers (src/egtb/egtb_entry.h) ---
 
+
 def _invert_wdl(w: int) -> int:
-    return {_WIN: _LOSE, _CURSED_WIN: _BLESSED_LOSS, _DRAW: _DRAW,
-            _BLESSED_LOSS: _CURSED_WIN, _LOSE: _WIN, _ILLEGAL: _ILLEGAL}[w]
+    return {_WIN: _LOSE, _CURSED_WIN: _BLESSED_LOSS, _DRAW: _DRAW, _BLESSED_LOSS: _CURSED_WIN, _LOSE: _WIN, _ILLEGAL: _ILLEGAL}[w]
 
 
 def _invert_stored(s: int) -> int:
-    return {0: _WIN, 1: _CURSED_WIN, 2: _DRAW, 3: _BLESSED_LOSS, 4: _LOSE,
-            5: _CURSED_WIN,   # BOUNDARY_LOSS -> we win but only cursed
-            6: _BLESSED_LOSS,  # BOUNDARY_WIN  -> we lose but only blessed
-            7: _ILLEGAL}[s]
+    return {
+        0: _WIN,
+        1: _CURSED_WIN,
+        2: _DRAW,
+        3: _BLESSED_LOSS,
+        4: _LOSE,
+        5: _CURSED_WIN,  # BOUNDARY_LOSS -> we win but only cursed
+        6: _BLESSED_LOSS,  # BOUNDARY_WIN  -> we lose but only blessed
+        7: _ILLEGAL,
+    }[s]
 
 
 def _wdl_rank(w: int) -> int:
@@ -1390,14 +1384,16 @@ def _wdl_rank(w: int) -> int:
 
 
 def _stored_rank(s: int) -> int:
-    return {0: 0,   # LOSE
-            5: 1,   # BOUNDARY_LOSS
-            1: 2,   # BLESSED_LOSS
-            2: 3,   # DRAW
-            3: 4,   # CURSED_WIN
-            6: 5,   # BOUNDARY_WIN
-            4: 6,   # WIN
-            7: -1}[s]
+    return {
+        0: 0,  # LOSE
+        5: 1,  # BOUNDARY_LOSS
+        1: 2,  # BLESSED_LOSS
+        2: 3,  # DRAW
+        3: 4,  # CURSED_WIN
+        6: 5,  # BOUNDARY_WIN
+        4: 6,  # WIN
+        7: -1,
+    }[s]
 
 
 def _is_symmetric_material(cfg: _PieceConfig) -> bool:
@@ -1412,8 +1408,7 @@ def _is_win_class(w: int) -> bool:
     return w == _WIN or w == _CURSED_WIN
 
 
-def _locate_frame(f: Any, cfg: _PieceConfig, board: chess.Board,
-                 wdl: int) -> tuple[int, chess.Board | None, bool]:
+def _locate_frame(f: Any, cfg: _PieceConfig, board: chess.Board, wdl: int) -> tuple[int, chess.Board | None, bool]:
     """The frame holding a cell, the mirrored board to read it with (or None),
     and whether the cell is stored. A dropped frame is read through the mirror
     for self-mirror material; a loss-only frame stores no wins. Unstored cells
@@ -1441,6 +1436,7 @@ def _internal_board(board: chess.Board) -> chess.Board:
 
 # --- LZMA blocks and stored values (src/egtb/egtb_entry.h) ---
 
+
 def _lzma_raw_decompress(block: memoryview, expected_size: int) -> bytes:
     if len(block) < 5:
         raise ValueError("LZMA block too small")
@@ -1452,9 +1448,7 @@ def _lzma_raw_decompress(block: memoryview, expected_size: int) -> bytes:
     lp = rem % 5
     pb = rem // 5
     dict_size = int.from_bytes(props[1:5], "little")
-    dec = lzma.LZMADecompressor(format=lzma.FORMAT_RAW, filters=[{
-        "id": lzma.FILTER_LZMA1, "dict_size": dict_size,
-        "lc": lc, "lp": lp, "pb": pb}])
+    dec = lzma.LZMADecompressor(format=lzma.FORMAT_RAW, filters=[{"id": lzma.FILTER_LZMA1, "dict_size": dict_size, "lc": lc, "lp": lp, "pb": pb}])
     out = dec.decompress(raw, expected_size)
     if len(out) != expected_size:
         out += dec.decompress(b"", expected_size - len(out))
@@ -1494,10 +1488,22 @@ def _dtm50_value_from_storage(stored: int, w: int) -> int:
 
 # --- DTZ and DTM table files (src/probe/{dtz,dtm}_file.cpp) ---
 
+
 class _RankPerColor(_PerColor):
-    __slots__ = ("order", "radix", "entry_bytes", "block_size", "tail_size",
-                 "block_cnt", "data_size", "offsets", "buf", "data_off",
-                 "rank_to_value", "single_val")
+    __slots__ = (
+        "order",
+        "radix",
+        "entry_bytes",
+        "block_size",
+        "tail_size",
+        "block_cnt",
+        "data_size",
+        "offsets",
+        "buf",
+        "data_off",
+        "rank_to_value",
+        "single_val",
+    )
     order: list[int]
     radix: list[int]
     entry_bytes: int
@@ -1548,8 +1554,7 @@ class _RankFile(_TableFile):
             mono_off = r.caret()
             mb = _MonoUintVec.on_disk_bytes(pc.block_cnt + 1, log2_bu, sample_width, offset_width)
             r.advance(mb)
-            pc.offsets = _MonoUintVec(r.d, mono_off, pc.block_cnt + 1, log2_bu,
-                                     sample_width, offset_width)
+            pc.offsets = _MonoUintVec(r.d, mono_off, pc.block_cnt + 1, log2_bu, sample_width, offset_width)
         for c in range(2):
             if self.is_singular[c] or self.is_dropped[c]:
                 continue
@@ -1561,13 +1566,10 @@ class _RankFile(_TableFile):
             r.advance(pc.data_size)
 
     def _decode_block(self, pc: _RankPerColor, block_id: int) -> bytes:
-        decode_sz = (pc.tail_size if (block_id == pc.block_cnt - 1 and pc.tail_size != 0)
-                     else pc.block_size)
+        decode_sz = pc.tail_size if (block_id == pc.block_cnt - 1 and pc.tail_size != 0) else pc.block_size
         doff, dnext = pc.offsets.get2(block_id)
         dsz = dnext - doff
-        blk = b"" if dsz == 0 else _lzma_raw_decompress(
-            _compressed_block(pc.buf[pc.data_off + doff:pc.data_off + doff + dsz]),
-            decode_sz)
+        blk = b"" if dsz == 0 else _lzma_raw_decompress(_compressed_block(pc.buf[pc.data_off + doff : pc.data_off + doff + dsz]), decode_sz)
         pc._blocks[block_id] = blk
         self.cache.record(pc, block_id, len(blk))
         return blk
@@ -1619,6 +1621,7 @@ class _DTMFile(_RankFile):
 # DTM50 stacks 101 clock layers, DTC 30 budgets plus the embedded DTZ row.
 # Block decode is shared; ``read`` is per metric.
 
+
 def _bit(buf: bytes, i: int) -> int:
     return (buf[i >> 3] >> (i & 7)) & 1
 
@@ -1628,18 +1631,13 @@ def _bit(buf: bytes, i: int) -> int:
 # a full index would dwarf the block.
 _LAYERED_STRIDE = 256
 _STATE_STRIDE_BYTES = _LAYERED_STRIDE // 4  # 2-bit states: 4 per byte
-_HINT_STRIDE_BYTES = _LAYERED_STRIDE // 8   # hint bitmaps: 8 per byte
+_HINT_STRIDE_BYTES = _LAYERED_STRIDE // 8  # hint bitmaps: 8 per byte
 
 #: State-bitmap byte -> count of its fields in state `s`, for ``bytes.translate``.
-_STATE_COUNT_XLAT = tuple(
-    bytes(sum(1 for k in range(4) if (b >> (2 * k)) & 3 == s) for b in range(256))
-    for s in range(4))
+_STATE_COUNT_XLAT = tuple(bytes(sum(1 for k in range(4) if (b >> (2 * k)) & 3 == s) for b in range(256)) for s in range(4))
 
 #: ``[b][q][s]``: fields before `q` of byte `b` in state `s`.
-_STATE_FIELD_PREFIX = tuple(
-    tuple(tuple(sum(1 for k in range(q) if (b >> (2 * k)) & 3 == s) for s in range(4))
-          for q in range(4))
-    for b in range(256))
+_STATE_FIELD_PREFIX = tuple(tuple(tuple(sum(1 for k in range(q) if (b >> (2 * k)) & 3 == s) for s in range(4)) for q in range(4)) for b in range(256))
 
 
 def _state_stride_index(state_bits: bytes, num_positions: int) -> tuple[array.array[int], ...]:
@@ -1654,15 +1652,14 @@ def _state_stride_index(state_bits: bytes, num_positions: int) -> tuple[array.ar
         at = 0
         for k in range(n_strides):
             cum[k] = run
-            run += sum(per_byte[at:at + _STATE_STRIDE_BYTES])
+            run += sum(per_byte[at : at + _STATE_STRIDE_BYTES])
             at += _STATE_STRIDE_BYTES
         cum[n_strides] = run
         out.append(cum)
     return tuple(out)
 
 
-def _state_and_index(state_bits: bytes, cum: tuple[array.array[int], ...],
-                     pos: int) -> tuple[int, int]:
+def _state_and_index(state_bits: bytes, cum: tuple[array.array[int], ...], pos: int) -> tuple[int, int]:
     sid, within = divmod(pos, _LAYERED_STRIDE)
     byte_in_stride, field = divmod(within, 4)
     base = sid * _STATE_STRIDE_BYTES
@@ -1670,12 +1667,11 @@ def _state_and_index(state_bits: bytes, cum: tuple[array.array[int], ...],
     st = (b >> (2 * field)) & 3
     idx = cum[st][sid]
     if byte_in_stride:
-        idx += sum(state_bits[base:base + byte_in_stride].translate(_STATE_COUNT_XLAT[st]))
+        idx += sum(state_bits[base : base + byte_in_stride].translate(_STATE_COUNT_XLAT[st]))
     return st, idx + _STATE_FIELD_PREFIX[b][field][st]
 
 
-def _build_hints(payload: bytes, off: int, hint_byte: int, n: int,
-                 short: int, long: int) -> bytes:
+def _build_hints(payload: bytes, off: int, hint_byte: int, n: int, short: int, long: int) -> bytes:
     """Draw-end bits (MSB of the last h byte) of `n` variable-width records,
     as a bitmap."""
     hints = bytearray((n + 7) // 8)
@@ -1694,7 +1690,7 @@ def _hint_stride_index(hints: bytes, n: int) -> array.array[int]:
     run = 0
     for k in range(n_strides):
         cum[k] = run
-        chunk = hints[k * _HINT_STRIDE_BYTES:(k + 1) * _HINT_STRIDE_BYTES]
+        chunk = hints[k * _HINT_STRIDE_BYTES : (k + 1) * _HINT_STRIDE_BYTES]
         run += chess.popcount(int.from_bytes(chunk, "little"))
     cum[n_strides] = run
     return cum
@@ -1708,16 +1704,27 @@ def _hint_prefix(hints: bytes, cum: array.array[int], i: int) -> int:
     whole, rem = divmod(within, 8)
     n = cum[sid]
     if whole:
-        n += chess.popcount(int.from_bytes(hints[base:base + whole], "little"))
+        n += chess.popcount(int.from_bytes(hints[base : base + whole], "little"))
     if rem:
         n += chess.popcount(hints[base + whole] & ((1 << rem) - 1))
     return n
 
 
 class _LayeredPerColor(_PerColor):
-    __slots__ = ("order", "radix", "entry_bytes", "block_positions",
-                 "tail_positions", "block_cnt", "data_size", "offsets",
-                 "usizes", "buf", "data_off", "rank_to_value")
+    __slots__ = (
+        "order",
+        "radix",
+        "entry_bytes",
+        "block_positions",
+        "tail_positions",
+        "block_cnt",
+        "data_size",
+        "offsets",
+        "usizes",
+        "buf",
+        "data_off",
+        "rank_to_value",
+    )
     order: list[int]
     radix: list[int]
     entry_bytes: int
@@ -1737,7 +1744,7 @@ class _LayeredPerColor(_PerColor):
 
 
 def _multi_bitmap(payload: Any, entry: int, bm_bytes: int) -> int:
-    return int.from_bytes(bytes(payload[entry + 1:entry + 1 + bm_bytes]), "little")
+    return int.from_bytes(bytes(payload[entry + 1 : entry + 1 + bm_bytes]), "little")
 
 
 class _LayeredFile(_TableFile):
@@ -1776,8 +1783,7 @@ class _LayeredFile(_TableFile):
             usz_off = r.caret()
             ub = _Min0UintVec.on_disk_bytes(pc.block_cnt, usz_width)
             r.advance(ub)
-            pc.offsets = _MonoUintVec(r.d, mono_off, pc.block_cnt + 1, log2_bu,
-                                     sample_width, offset_width)
+            pc.offsets = _MonoUintVec(r.d, mono_off, pc.block_cnt + 1, log2_bu, sample_width, offset_width)
             pc.usizes = _Min0UintVec(r.d, usz_off, pc.block_cnt, usz_width)
         for c in range(2):
             if self.is_singular[c] or self.is_dropped[c]:
@@ -1793,11 +1799,9 @@ class _LayeredFile(_TableFile):
         doff, dnext = pc.offsets.get2(block_id)
         dsz = dnext - doff
         usz = pc.usizes.get(block_id)
-        payload = _lzma_raw_decompress(
-            _compressed_block(pc.buf[pc.data_off + doff:pc.data_off + doff + dsz]), usz)
+        payload = _lzma_raw_decompress(_compressed_block(pc.buf[pc.data_off + doff : pc.data_off + doff + dsz]), usz)
         eb = pc.entry_bytes
-        (num_positions, num_single, num_double, num_multi,
-         single_stream_bytes, double_stream_bytes) = struct.unpack_from("<IIIIII", payload, 0)
+        (num_positions, num_single, num_double, num_multi, single_stream_bytes, double_stream_bytes) = struct.unpack_from("<IIIIII", payload, 0)
         num_const = num_positions - num_single - num_double - num_multi
         sb_bytes = (num_positions * 2 + 7) // 8
         p = 24
@@ -1814,38 +1818,40 @@ class _LayeredFile(_TableFile):
         p += (num_multi + 1) * 4
         multi_data_off = p
 
-        state_bits = payload[state_bits_off:state_bits_off + sb_bytes]
-        single_hints = _build_hints(payload, single_stream_off, 0, num_single,
-                                    1 + eb, 1 + 2 * eb)
-        double_hints = _build_hints(payload, double_stream_off, 1, num_double,
-                                    2 + 2 * eb, 2 + 3 * eb)
+        state_bits = payload[state_bits_off : state_bits_off + sb_bytes]
+        single_hints = _build_hints(payload, single_stream_off, 0, num_single, 1 + eb, 1 + 2 * eb)
+        double_hints = _build_hints(payload, double_stream_off, 1, num_double, 2 + 2 * eb, 2 + 3 * eb)
 
         state_cum = _state_stride_index(state_bits, num_positions)
         single_pre = _hint_stride_index(single_hints, num_single)
         double_pre = _hint_stride_index(double_hints, num_double)
 
         blk = {
-            "payload": payload, "eb": eb,
-            "state_bits": state_bits, "state_cum": state_cum,
+            "payload": payload,
+            "eb": eb,
+            "state_bits": state_bits,
+            "state_cum": state_cum,
             "const_stream_off": const_stream_off,
-            "single_hints": single_hints, "single_stream_off": single_stream_off,
-            "double_hints": double_hints, "double_stream_off": double_stream_off,
-            "multi_dir_off": multi_dir_off, "multi_data_off": multi_data_off,
-            "single_pre": single_pre, "double_pre": double_pre,
+            "single_hints": single_hints,
+            "single_stream_off": single_stream_off,
+            "double_hints": double_hints,
+            "double_stream_off": double_stream_off,
+            "multi_dir_off": multi_dir_off,
+            "multi_data_off": multi_data_off,
+            "single_pre": single_pre,
+            "double_pre": double_pre,
         }
         pc._blocks[block_id] = blk
-        self.cache.record(pc, block_id, len(payload)
-                          + len(single_hints) + len(double_hints)
-                          + sum(a.itemsize * len(a)
-                                for a in state_cum + (single_pre, double_pre)))
+        self.cache.record(
+            pc, block_id, len(payload) + len(single_hints) + len(double_hints) + sum(a.itemsize * len(a) for a in state_cum + (single_pre, double_pre))
+        )
         return blk
 
     @staticmethod
     def _read_rank(payload: bytes, off: int, eb: int) -> int:
         return payload[off] if eb == 1 else int(struct.unpack_from("<H", payload, off)[0])
 
-    def _locate(self, color: int, board: chess.Board
-                ) -> tuple[dict[str, Any], int, int] | None:
+    def _locate(self, color: int, board: chess.Board) -> tuple[dict[str, Any], int, int] | None:
         """A position's block, record state and index within that state, or
         ``None`` if nothing is stored (drawn at every layer)."""
         pc = self.per_color[color]
@@ -1868,11 +1874,10 @@ class _DTM50File(_LayeredFile):
     MAGIC = _DTM50_MAGIC
     KIND = "DTM50"
 
-    def read(self, color: int, board: chess.Board, wdl: int,
-             hmc: int) -> tuple[int, int]:
+    def read(self, color: int, board: chess.Board, wdl: int, hmc: int) -> tuple[int, int]:
         """The value at `hmc` and the layer where the cell turns DRAW. Only the
         draw-end hint means DRAW; a stored 0 is a mate."""
-        flat = (hmc == _IGNORE_50MR)
+        flat = hmc == _IGNORE_50MR
         if not flat and (wdl == _CURSED_WIN or wdl == _BLESSED_LOSS):
             return (_DRAWN_AT_LAYER, 0)
         found = self._locate(color, board)
@@ -1921,8 +1926,7 @@ class _DTM50File(_LayeredFile):
             else:
                 stored = r2v[self._read_rank(payload, off + 2 + 2 * eb, eb)]
         else:  # MULTI: changepoint bitmap
-            entry = blk["multi_data_off"] + struct.unpack_from(
-                "<I", payload, blk["multi_dir_off"] + idx * 4)[0]
+            entry = blk["multi_data_off"] + struct.unpack_from("<I", payload, blk["multi_dir_off"] + idx * 4)[0]
             kbyte = payload[entry]
             draw_end = (kbyte & 0x80) != 0
             k = kbyte & 0x7F
@@ -1932,8 +1936,7 @@ class _DTM50File(_LayeredFile):
                 draw_flip = max(bits.bit_length() - 1, 0)
             if rsel == k - 1 and draw_end:
                 return (_DRAWN_AT_LAYER, draw_flip)
-            stored = r2v[self._read_rank(
-                payload, entry + 1 + _DTM50_MULTI_BITMAP_BYTES + rsel * eb, eb)]
+            stored = r2v[self._read_rank(payload, entry + 1 + _DTM50_MULTI_BITMAP_BYTES + rsel * eb, eb)]
 
         if flat:
             return (_dtm_value_from_storage(stored, wdl), draw_flip)
@@ -2014,14 +2017,12 @@ class _DTCFile(_LayeredFile):
             draw_end = _bit(blk["double_hints"], idx)
             h1 = payload[off]
             h2 = payload[off + 1] & 0x7F
-            segs = [(0, r2v[rank(payload, off + 2, eb)]),
-                    (h1, r2v[rank(payload, off + 2 + eb, eb)])]
+            segs = [(0, r2v[rank(payload, off + 2, eb)]), (h1, r2v[rank(payload, off + 2 + eb, eb)])]
             if draw_end:
                 return _BudgetSegments(segs, h2)
             segs.append((h2, r2v[rank(payload, off + 2 + 2 * eb, eb)]))
             return _BudgetSegments(segs, None)
-        entry = blk["multi_data_off"] + struct.unpack_from(
-            "<I", payload, blk["multi_dir_off"] + idx * 4)[0]
+        entry = blk["multi_data_off"] + struct.unpack_from("<I", payload, blk["multi_dir_off"] + idx * 4)[0]
         kbyte = payload[entry]
         draw_end = (kbyte & 0x80) != 0
         k = kbyte & 0x7F
@@ -2033,12 +2034,10 @@ class _DTCFile(_LayeredFile):
             bits ^= low
         decisive = k - 1 if draw_end else k
         ranks = entry + 1 + _DTC_MULTI_BITMAP_BYTES
-        segs = [(rows[n], r2v[rank(payload, ranks + n * eb, eb)])
-                for n in range(decisive)]
+        segs = [(rows[n], r2v[rank(payload, ranks + n * eb, eb)]) for n in range(decisive)]
         return _BudgetSegments(segs, rows[k - 1] if draw_end else None)
 
-    def read(self, color: int, board: chess.Board, wdl: int,
-             rule50: int) -> _DTCCell:
+    def read(self, color: int, board: chess.Board, wdl: int, rule50: int) -> _DTCCell:
         """The fewest pushes whose plies-to-zeroing fit within `rule50`: the
         deepest budget row that fits. Fewer pushes may take more plies."""
         seg = self._segments(color, board)
@@ -2075,6 +2074,7 @@ class _DTCFile(_LayeredFile):
 
 # --- Probe orchestration (src/probe/probe.cpp) ---
 
+
 def _prefer_new(new_wdl: int, new_dtz: int, old_wdl: int, old_dtz: int) -> bool:
     rn, ro = _wdl_rank(new_wdl), _wdl_rank(old_wdl)
     if rn != ro:
@@ -2086,17 +2086,14 @@ def _prefer_new(new_wdl: int, new_dtz: int, old_wdl: int, old_dtz: int) -> bool:
     return False
 
 
-def _prefer_new_dtc(new_wdl: int, new_order: int, new_value: int,
-                   old_wdl: int, old_order: int, old_value: int) -> bool:
+def _prefer_new_dtc(new_wdl: int, new_order: int, new_value: int, old_wdl: int, old_order: int, old_value: int) -> bool:
     rn, ro = _wdl_rank(new_wdl), _wdl_rank(old_wdl)
     if rn != ro:
         return rn > ro
     if new_wdl in (_WIN, _CURSED_WIN):
-        return (new_order < old_order if new_order != old_order
-                else new_value < old_value)
+        return new_order < old_order if new_order != old_order else new_value < old_value
     if new_wdl in (_LOSE, _BLESSED_LOSS):
-        return (new_order > old_order if new_order != old_order
-                else new_value > old_value)
+        return new_order > old_order if new_order != old_order else new_value > old_value
     return False
 
 
@@ -2214,9 +2211,7 @@ class _SkippedChildren:
 
 
 def _is_cursed_exit(parent: chess.Board, child: chess.Board, child_wdl: int) -> bool:
-    return (child_wdl in (_CURSED_WIN, _BLESSED_LOSS)
-            and chess.popcount(child.clean_castling_rights())
-            < chess.popcount(parent.clean_castling_rights()))
+    return child_wdl in (_CURSED_WIN, _BLESSED_LOSS) and chess.popcount(child.clean_castling_rights()) < chess.popcount(parent.clean_castling_rights())
 
 
 def _quiet_move_dtz(child_dtz: int, cursed_exit: bool, child_rounded: bool) -> int:
@@ -2238,14 +2233,11 @@ class _DTZMinimax:
         self._skipped = _SkippedChildren()
 
     def zeroing_child(self, child_wdl: int) -> None:
-        self._best_wdl, self._best_dtz = _offer_dtz(
-            child_wdl, 1, self._best_wdl, self._best_dtz)
+        self._best_wdl, self._best_dtz = _offer_dtz(child_wdl, 1, self._best_wdl, self._best_dtz)
 
     def quiet_child(self, child_wdl: int, child: _DTM50Result, cursed_exit: bool) -> None:
         if child.has_dtz:
-            self._best_wdl, self._best_dtz = _offer_dtz(
-                child_wdl, _quiet_move_dtz(child.dtz, cursed_exit, False),
-                self._best_wdl, self._best_dtz)
+            self._best_wdl, self._best_dtz = _offer_dtz(child_wdl, _quiet_move_dtz(child.dtz, cursed_exit, False), self._best_wdl, self._best_dtz)
         else:
             self._skipped.of_dtz_class(_invert_wdl(child_wdl))
 
@@ -2257,8 +2249,7 @@ class _DTZMinimax:
             return _DTM50Result(wdl, dtm, True, 0)
         if self._skipped.unpin(self._best_wdl):
             return _DTM50Result(wdl, dtm)
-        return _DTM50Result(wdl, dtm, True,
-                            0 if self._best_wdl == _DRAW else self._best_dtz)
+        return _DTM50Result(wdl, dtm, True, 0 if self._best_wdl == _DRAW else self._best_dtz)
 
 
 class _UnboundedFold:
@@ -2296,9 +2287,7 @@ class _UnboundedFold:
         self._have = True
 
 
-def _ep_capture_moves(
-    board: chess.Board, ep_square: int
-) -> tuple[chess.Board, list[chess.Move]]:
+def _ep_capture_moves(board: chess.Board, ep_square: int) -> tuple[chess.Board, list[chess.Move]]:
     bcopy = board.copy(stack=False)
     bcopy.ep_square = ep_square
     return bcopy, list(bcopy.generate_legal_ep())
@@ -2316,9 +2305,23 @@ class _Result:
     could be determined.
     """
 
-    __slots__ = ("wdl", "has_dtz", "dtz", "dtz_rounded", "has_wdl50", "wdl50",
-                 "has_dtc", "dtc_wdl", "dtc_order", "dtc", "has_dtm", "dtm",
-                 "has_dtm50", "dtm50_wdl", "dtm50")
+    __slots__ = (
+        "wdl",
+        "has_dtz",
+        "dtz",
+        "dtz_rounded",
+        "has_wdl50",
+        "wdl50",
+        "has_dtc",
+        "dtc_wdl",
+        "dtc_order",
+        "dtc",
+        "has_dtm",
+        "dtm",
+        "has_dtm50",
+        "dtm50_wdl",
+        "dtm50",
+    )
 
     wdl: int
     has_dtz: bool
@@ -2400,7 +2403,8 @@ def _to_public(r: _Result) -> ProbeResult:
         dtz_rounded=r.has_dtz and r.dtz_rounded,
         dtc=(r.dtc_order, _signed(r.dtc, r.dtc_wdl)) if r.has_dtc else None,
         dtm=_signed(r.dtm, r.wdl) if r.has_dtm else None,
-        dtm50=_signed(r.dtm50, r.dtm50_wdl) if r.has_dtm50 else None)
+        dtm50=_signed(r.dtm50, r.dtm50_wdl) if r.has_dtm50 else None,
+    )
 
 
 def _fill_dtm50_from_bounds(r: _Result, rule50: int) -> None:
@@ -2410,8 +2414,7 @@ def _fill_dtm50_from_bounds(r: _Result, rule50: int) -> None:
         if r.wdl == _LOSE and not r.has_dtm:
             return
         r.dtm50_wdl = _LOSE if (r.wdl == _LOSE and r.dtm == 0) else _DRAW
-    elif (_fold_50mr_wdl(r.wdl) == _DRAW
-            or (r.has_dtz and _layer_busted_by_dtz(r.wdl, r.dtz, rule50))):
+    elif _fold_50mr_wdl(r.wdl) == _DRAW or (r.has_dtz and _layer_busted_by_dtz(r.wdl, r.dtz, rule50)):
         r.dtm50_wdl = _DRAW
     elif r.has_dtm and _dtm50_layer_pinned_by_dtm(r.wdl, r.dtm, rule50):
         r.dtm50_wdl = r.wdl
@@ -2468,6 +2471,7 @@ def _signed(magnitude: int, wdl: int) -> int:
 
 # --- Tablebase ---
 
+
 class Tablebase:
     """
     Manages a collection of tablebase files for probing.
@@ -2494,8 +2498,7 @@ class Tablebase:
         self._caches: dict[str, dict[_CacheKey, Any]] = {kind: {} for kind in self._KINDS}
         # Per kind, guarding its cache and ``_dirs`` entry. Held only across a
         # first open, never a probe; taken in _KINDS order.
-        self._open_locks: dict[str, threading.Lock] = {
-            kind: threading.Lock() for kind in self._KINDS}
+        self._open_locks: dict[str, threading.Lock] = {kind: threading.Lock() for kind in self._KINDS}
         self._read_condition = threading.Condition()
         self._read_count = 0
         # (men, rights, pair) -> (config, mirrored): see :meth:`_canonical_root`.
@@ -2598,8 +2601,7 @@ class Tablebase:
         return self._open("dtm50", cfg)  # type: ignore[no-any-return]
 
     # --- child construction for the derive / overlay paths ---
-    def _make_child(self, parent: chess.Board, move: chess.Move
-                    ) -> tuple[_PieceConfig, chess.Board, int | None, bool]:
+    def _make_child(self, parent: chess.Board, move: chess.Move) -> tuple[_PieceConfig, chess.Board, int | None, bool]:
         zeroing = parent.is_zeroing(move)
         child = parent.copy(stack=False)
         child.push(move)  # also sets child.ep_square on a double push
@@ -2620,8 +2622,7 @@ class Tablebase:
             if m.promotion is None and not b.is_capture(m):
                 continue
             cfg_c, cboard, cep, _zeroing = self._make_child(b, m)
-            cw = _DRAW if cfg_c.is_bare_kings else self._probe_wdl_impl(
-                cfg_c, cboard, cep, depth + 1)
+            cw = _DRAW if cfg_c.is_bare_kings else self._probe_wdl_impl(cfg_c, cboard, cep, depth + 1)
             if cw == _ILLEGAL:
                 best = _ILLEGAL
                 continue
@@ -2632,8 +2633,7 @@ class Tablebase:
                 best = mine
         return best
 
-    def _raise_by_bound(self, w: _WDLFile, frame: int, stored: int,
-                        board: chess.Board, depth: int) -> int:
+    def _raise_by_bound(self, w: _WDLFile, frame: int, stored: int, board: chess.Board, depth: int) -> int:
         """A relaxed frame stores no better than the truth, and worse only
         where :meth:`_relax_bound_wdl` reaches it."""
         if not w.is_relaxed[frame] or stored == _ILLEGAL or stored == _WIN:
@@ -2643,8 +2643,7 @@ class Tablebase:
             return _ILLEGAL
         return bound if _wdl_rank(bound) > _wdl_rank(stored) else stored
 
-    def _read_wdl_stored(self, w: _WDLFile | None, board: chess.Board,
-                         depth: int) -> int:
+    def _read_wdl_stored(self, w: _WDLFile | None, board: chess.Board, depth: int) -> int:
         if w is None:
             return 7  # WDL_Stored::ILLEGAL
         color = _side_index(board.turn)
@@ -2656,8 +2655,7 @@ class Tablebase:
             return 7  # WDL_Stored::ILLEGAL
         return bound if _stored_rank(bound) > _stored_rank(s) else s
 
-    def _probe_wdl_internal(self, w: _WDLFile | None, cfg: _PieceConfig,
-                            board: chess.Board, depth: int) -> int:
+    def _probe_wdl_internal(self, w: _WDLFile | None, cfg: _PieceConfig, board: chess.Board, depth: int) -> int:
         if w is None:
             return _ILLEGAL
         color = _side_index(board.turn)
@@ -2666,10 +2664,8 @@ class Tablebase:
                 return self._derive_wdl(board, depth)
             mp = _mirror_for_canonical(board)
             mc = _side_index(mp.turn)
-            return self._raise_by_bound(w, mc, _wdl_from_storage(w.read(mc, mp)),
-                                        board, depth)
-        return self._raise_by_bound(w, color, _wdl_from_storage(w.read(color, board)),
-                                    board, depth)
+            return self._raise_by_bound(w, mc, _wdl_from_storage(w.read(mc, mp)), board, depth)
+        return self._raise_by_bound(w, color, _wdl_from_storage(w.read(color, board)), board, depth)
 
     def _derive_wdl(self, board: chess.Board, depth: int) -> int:
         if depth >= _MAX_DERIVE_DEPTH:
@@ -2705,8 +2701,7 @@ class Tablebase:
             return _ILLEGAL
         return best
 
-    def _probe_wdl_impl(self, cfg: _PieceConfig, board: chess.Board,
-                        ep_square: int | None, depth: int) -> int:
+    def _probe_wdl_impl(self, cfg: _PieceConfig, board: chess.Board, ep_square: int | None, depth: int) -> int:
         best = self._probe_wdl_internal(self._open_wdl(cfg), cfg, board, depth)
         if best == _ILLEGAL or best == _WIN or ep_square is None:
             return best
@@ -2718,14 +2713,12 @@ class Tablebase:
         unresolved_ep = False
         for m in eps:
             cfg_c, cboard, _cep, _ = self._make_child(bcopy, m)
-            cw = _DRAW if cfg_c.is_bare_kings else self._probe_wdl_internal(
-                self._open_wdl(cfg_c), cfg_c, cboard, depth + 1)
+            cw = _DRAW if cfg_c.is_bare_kings else self._probe_wdl_internal(self._open_wdl(cfg_c), cfg_c, cboard, depth + 1)
             if cw == _ILLEGAL:
                 unresolved_ep = True
                 continue
             mine = _invert_wdl(cw)
-            if ((not has_non_ep_move and not any_ep)
-                    or _wdl_rank(mine) > _wdl_rank(best)):
+            if (not has_non_ep_move and not any_ep) or _wdl_rank(mine) > _wdl_rank(best):
                 best = mine
             any_ep = True
             if best == _WIN:
@@ -2735,8 +2728,7 @@ class Tablebase:
         return best
 
     # --- DTZ ---
-    def _probe_dtz_internal(self, d: _DTZFile | None, cfg: _PieceConfig,
-                            board: chess.Board, wdl: int, depth: int) -> _DTZValue | None:
+    def _probe_dtz_internal(self, d: _DTZFile | None, cfg: _PieceConfig, board: chess.Board, wdl: int, depth: int) -> _DTZValue | None:
         if d is None:
             return None
         color, mp, readable = _locate_frame(d, cfg, board, wdl)
@@ -2748,8 +2740,7 @@ class Tablebase:
                 return derived
         return d.read(color, board if mp is None else mp, wdl)
 
-    def _derive_dtz(self, board: chess.Board, wdl: int, depth: int,
-                    zeroing_only: bool = False) -> _DTZValue | None:
+    def _derive_dtz(self, board: chess.Board, wdl: int, depth: int, zeroing_only: bool = False) -> _DTZValue | None:
         if depth >= _MAX_DERIVE_DEPTH:
             return None
         b = _internal_board(board)
@@ -2787,8 +2778,7 @@ class Tablebase:
                 if child_dtz is None:
                     skipped.of_dtz_class(_invert_wdl(cw))
                     continue
-                my_dtz = _quiet_move_dtz(child_dtz.dtz, _is_cursed_exit(b, cboard, cw),
-                                         child_dtz.rounded)
+                my_dtz = _quiet_move_dtz(child_dtz.dtz, _is_cursed_exit(b, cboard, cw), child_dtz.rounded)
                 rounded |= child_dtz.rounded
             best_wdl, best_dtz = _offer_dtz(cw, my_dtz, best_wdl, best_dtz)
             if wdl in (_WIN, _CURSED_WIN) and best_wdl == wdl and best_dtz == 1:
@@ -2802,9 +2792,7 @@ class Tablebase:
         return _DTZValue(best_dtz, rounded)
 
     # --- DTC (whose unbounded row answers DTZ too) ---
-    def _probe_dtc_internal(self, c: _DTCFile | None, cfg: _PieceConfig,
-                            board: chess.Board, wdl: int, rule50: int,
-                            depth: int) -> _DTCCell | None:
+    def _probe_dtc_internal(self, c: _DTCFile | None, cfg: _PieceConfig, board: chess.Board, wdl: int, rule50: int, depth: int) -> _DTCCell | None:
         if c is None:
             return None
         color, mp, readable = _locate_frame(c, cfg, board, wdl)
@@ -2812,8 +2800,7 @@ class Tablebase:
             return self._derive_dtc(board, wdl, rule50, depth)
         return c.read(color, board if mp is None else mp, wdl, rule50)
 
-    def _read_dtc_curve(self, c: _DTCFile | None, cfg: _PieceConfig,
-                        board: chess.Board, wdl: int) -> list[int] | None:
+    def _read_dtc_curve(self, c: _DTCFile | None, cfg: _PieceConfig, board: chess.Board, wdl: int) -> list[int] | None:
         """The whole stored record of *board*, for a derive to minimax over,
         or ``None`` if its frame is not stored."""
         if c is None:
@@ -2831,14 +2818,11 @@ class Tablebase:
         push = not conversion and board.piece_type_at(move.from_square) == chess.PAWN
         return conversion, push
 
-    def _child_dtc_cell(self, cfg_c: _PieceConfig, cboard: chess.Board,
-                        cep: int | None, cw: int, child_rule50: int,
-                        depth: int) -> _DTCCell | None:
+    def _child_dtc_cell(self, cfg_c: _PieceConfig, cboard: chess.Board, cep: int | None, cw: int, child_rule50: int, depth: int) -> _DTCCell | None:
         """The child's DTC answer. A child with ep rights goes through the ep
         overlay, since its own record can't express the ep capture."""
         if cep is None:
-            return self._probe_dtc_internal(self._open_dtc(cfg_c), cfg_c, cboard,
-                                            cw, child_rule50, depth)
+            return self._probe_dtc_internal(self._open_dtc(cfg_c), cfg_c, cboard, cw, child_rule50, depth)
         cr = self._probe_impl(cfg_c, cboard, child_rule50, cep, depth)
         if not cr.has_dtc or not cr.has_dtz:
             return None
@@ -2846,8 +2830,7 @@ class Tablebase:
             return _DTCCell(dtz=cr.dtz, dtz_rounded=cr.dtz_rounded)
         return _DTCCell(cr.dtc_order, cr.dtc, cr.dtz, cr.dtz_rounded)
 
-    def _ep_conversion_wins(self, cboard: chess.Board, cep: int,
-                            depth: int) -> bool | None:
+    def _ep_conversion_wins(self, cboard: chess.Board, cep: int, depth: int) -> bool | None:
         """Whether an ep capture out of the child wins for the capturer;
         ``None`` if none is known to win and some can't be resolved. *depth*
         is the child's."""
@@ -2855,8 +2838,7 @@ class Tablebase:
         unknown = False
         for mv in eps:
             cfg_g, gboard, gep, _zeroing = self._make_child(bcopy, mv)
-            gw = _DRAW if cfg_g.is_bare_kings else self._probe_wdl_impl(
-                cfg_g, gboard, gep, depth + 1)
+            gw = _DRAW if cfg_g.is_bare_kings else self._probe_wdl_impl(cfg_g, gboard, gep, depth + 1)
             if gw == _ILLEGAL:
                 unknown = True
                 continue
@@ -2864,8 +2846,7 @@ class Tablebase:
                 return True
         return None if unknown else False
 
-    def _derive_dtc(self, board: chess.Board, wdl: int, rule50: int,
-                    depth: int) -> _DTCCell | None:
+    def _derive_dtc(self, board: chess.Board, wdl: int, rule50: int, depth: int) -> _DTCCell | None:
         """DTC by one-ply minimax for a frame the file doesn't hold. A
         conversion is terminal at value 1; a winner's push reads one budget
         lower. A win takes the cheapest budget any move offers, a loss the
@@ -2878,8 +2859,7 @@ class Tablebase:
             return self._derive_dtc_loss(board, rule50, depth)
         return self._derive_dtc_cursed(board, wdl, depth)
 
-    def _derive_dtc_win(self, board: chess.Board, rule50: int,
-                        depth: int) -> _DTCCell | None:
+    def _derive_dtc_win(self, board: chess.Board, rule50: int, depth: int) -> _DTCCell | None:
         b = _internal_board(board)
         have = False
         best_order = best_value = 0
@@ -2901,10 +2881,8 @@ class Tablebase:
             if conversion:
                 unbounded.zeroing_child()
             else:
-                child_rule50 = 0 if push else (
-                    1 if rule50 == _IGNORE_50MR else rule50 + 1)
-                cell = self._child_dtc_cell(cfg_c, cboard, cep, cw,
-                                            child_rule50, depth + 1)
+                child_rule50 = 0 if push else (1 if rule50 == _IGNORE_50MR else rule50 + 1)
+                cell = self._child_dtc_cell(cfg_c, cboard, cep, cw, child_rule50, depth + 1)
                 if cell is None:
                     skipped.unknown()
                     continue
@@ -2918,8 +2896,7 @@ class Tablebase:
                 value = 1 if push else cell.value + 1
             if value > budget_plies:
                 continue
-            if not have or order < best_order or (order == best_order
-                                                  and value < best_value):
+            if not have or order < best_order or (order == best_order and value < best_value):
                 best_order, best_value, have = order, value, True
             if best_order == 0 and best_value == 1:
                 return _DTCCell(best_order, best_value, 1)
@@ -2928,8 +2905,7 @@ class Tablebase:
         dtz = unbounded.value()
         return _DTCCell(best_order, best_value, dtz) if have else _DTCCell(dtz=dtz)
 
-    def _derive_dtc_loss(self, board: chess.Board, rule50: int,
-                         depth: int) -> _DTCCell | None:
+    def _derive_dtc_loss(self, board: chess.Board, rule50: int, depth: int) -> _DTCCell | None:
         """Walks each child's whole record: the longest wait at the highest
         budget any defense needs isn't what a child's cheapest budget reports.
         Every child wins for the opponent, so no class is read."""
@@ -2988,11 +2964,10 @@ class Tablebase:
                 return _DTCCell(k, worst[k], dtz)
         return _DTCCell(dtz=dtz)
 
-    def _derive_dtc_cursed(self, board: chess.Board, wdl: int,
-                           depth: int) -> _DTCCell | None:
+    def _derive_dtc_cursed(self, board: chess.Board, wdl: int, depth: int) -> _DTCCell | None:
         """A cursed class has no budget, so only the unbounded row is derived."""
         b = _internal_board(board)
-        winning = (wdl == _CURSED_WIN)
+        winning = wdl == _CURSED_WIN
         unbounded = _UnboundedFold(wdl)
         any_legal = False
         skipped = _SkippedChildren()
@@ -3018,8 +2993,7 @@ class Tablebase:
                 if winning and _invert_wdl(cw) == wdl:
                     return _DTCCell(dtz=1)
                 continue
-            cell = self._probe_dtc_internal(self._open_dtc(cfg_c), cfg_c, cboard,
-                                            cw, _IGNORE_50MR, depth + 1)
+            cell = self._probe_dtc_internal(self._open_dtc(cfg_c), cfg_c, cboard, cw, _IGNORE_50MR, depth + 1)
             if cell is None:
                 skipped.unknown()
                 continue
@@ -3028,12 +3002,10 @@ class Tablebase:
             unbounded.quiet_child(cell.dtz, _is_cursed_exit(b, cboard, cw), cell.dtz_rounded)
         if skipped.unpin(wdl):
             return None
-        return (_DTCCell(dtz=unbounded.value(), dtz_rounded=unbounded.rounded()) if any_legal
-                else _DTCCell())
+        return _DTCCell(dtz=unbounded.value(), dtz_rounded=unbounded.rounded()) if any_legal else _DTCCell()
 
     # --- DTM (the standalone `dtm/` table) ---
-    def _probe_dtm_internal(self, d: _DTMFile | None, cfg: _PieceConfig,
-                            board: chess.Board, wdl: int, depth: int) -> int | None:
+    def _probe_dtm_internal(self, d: _DTMFile | None, cfg: _PieceConfig, board: chess.Board, wdl: int, depth: int) -> int | None:
         if d is None:
             return None
         color, mp, readable = _locate_frame(d, cfg, board, wdl)
@@ -3069,15 +3041,13 @@ class Tablebase:
                 if _child_class_is_forced(pinned):
                     cw = _WIN
                 else:
-                    cw = self._probe_wdl_internal(self._open_wdl(cfg_c), cfg_c,
-                                                  cboard, depth + 1)
+                    cw = self._probe_wdl_internal(self._open_wdl(cfg_c), cfg_c, cboard, depth + 1)
                     if cw == _ILLEGAL:
                         skipped.unknown()
                         continue
                     if _below_pinned_class(pinned, _invert_wdl(_fold_dtm_wdl(cw))):
                         continue
-                child_dtm = self._probe_dtm_internal(self._open_dtm(cfg_c), cfg_c,
-                                                     cboard, cw, depth + 1)
+                child_dtm = self._probe_dtm_internal(self._open_dtm(cfg_c), cfg_c, cboard, cw, depth + 1)
                 if child_dtm is None:
                     skipped.of_class(_invert_wdl(_fold_dtm_wdl(cw)))
                     continue
@@ -3097,10 +3067,8 @@ class Tablebase:
         return 0
 
     # --- DTM50 (whose flat layer answers DTM too) ---
-    def _probe_dtm50_internal(self, m: _DTM50File | None, cfg: _PieceConfig,
-                              board: chess.Board, wdl: int, rule50: int,
-                              depth: int) -> _DTM50Result:
-        flat = (rule50 == _IGNORE_50MR)
+    def _probe_dtm50_internal(self, m: _DTM50File | None, cfg: _PieceConfig, board: chess.Board, wdl: int, rule50: int, depth: int) -> _DTM50Result:
+        flat = rule50 == _IGNORE_50MR
         if not flat and rule50 >= _DTM50_HMC_COUNT:
             return _DTM50Result(_DRAW, 0)
         if m is None:
@@ -3121,12 +3089,10 @@ class Tablebase:
 
         color, mp, readable = _locate_frame(m, cfg, board, wdl)
         if not readable:
-            return (self._derive_dtm50_flat(board, wdl, depth) if flat
-                    else self._derive_dtm50(board, wdl, rule50, depth))
+            return self._derive_dtm50_flat(board, wdl, depth) if flat else self._derive_dtm50(board, wdl, rule50, depth)
         return from_cell(m.read(color, board if mp is None else mp, wdl, rule50))
 
-    def _derive_dtm50_flat(self, board: chess.Board, wdl: int,
-                           depth: int) -> _DTM50Result:
+    def _derive_dtm50_flat(self, board: chess.Board, wdl: int, depth: int) -> _DTM50Result:
         """Unbounded DTM by one-ply minimax for a dropped layer-0 frame,
         carrying DTZ as a cell read does."""
         if depth >= _MAX_DERIVE_DEPTH:
@@ -3158,16 +3124,14 @@ class Tablebase:
                 if _child_class_is_forced(wdl):
                     raw_wdl = _WIN
                 else:
-                    raw_wdl = self._probe_wdl_internal(self._open_wdl(cfg_c), cfg_c,
-                                                       cboard, depth + 1)
+                    raw_wdl = self._probe_wdl_internal(self._open_wdl(cfg_c), cfg_c, cboard, depth + 1)
                     if raw_wdl == _ILLEGAL:
                         skipped.unknown()
                         dtz.unwalked()
                         continue
                     if _below_pinned_class(pinned, _invert_wdl(_fold_dtm_wdl(raw_wdl))):
                         continue
-                child = self._probe_dtm50_internal(self._open_dtm50(cfg_c), cfg_c,
-                                                   cboard, raw_wdl, _IGNORE_50MR, depth + 1)
+                child = self._probe_dtm50_internal(self._open_dtm50(cfg_c), cfg_c, cboard, raw_wdl, _IGNORE_50MR, depth + 1)
                 if zeroing:
                     dtz.zeroing_child(raw_wdl)
                 else:
@@ -3188,8 +3152,7 @@ class Tablebase:
             return dtz.finish(best_wdl, best_dtm, True)
         return dtz.finish(_DRAW, 0, True)
 
-    def _derive_dtm50(self, board: chess.Board, wdl: int, rule50: int,
-                      depth: int) -> _DTM50Result:
+    def _derive_dtm50(self, board: chess.Board, wdl: int, rule50: int, depth: int) -> _DTM50Result:
         """Clock-aware DTM50 derive: a child at 100 plies or more is a draw
         unless mated. No DTZ: :meth:`_probe_impl` takes it from layer 0."""
         if depth >= _MAX_DERIVE_DEPTH:
@@ -3226,8 +3189,7 @@ class Tablebase:
                         continue
                     if _below_pinned_class(wdl, _invert_wdl(cw)):
                         continue
-                child = self._probe_dtm50_internal(self._open_dtm50(cfg_c), cfg_c, cboard,
-                                                   cw, child_rule50, depth + 1)
+                child = self._probe_dtm50_internal(self._open_dtm50(cfg_c), cfg_c, cboard, cw, child_rule50, depth + 1)
                 if child.wdl == _ILLEGAL:
                     skipped.of_class(_invert_wdl(_fold_50mr_wdl(cw)))
                     continue
@@ -3247,13 +3209,12 @@ class Tablebase:
         return _DTM50Result(_DRAW, 0)
 
     # --- combined probe with ep overlay (src/probe/probe.cpp) ---
-    def _probe_impl(self, cfg: _PieceConfig, board: chess.Board, rule50: int,
-                    ep_square: int | None, depth: int) -> _Result:
+    def _probe_impl(self, cfg: _PieceConfig, board: chess.Board, rule50: int, ep_square: int | None, depth: int) -> _Result:
         r = _Result()
         w = self._open_wdl(cfg)
         if w is None:
             return r
-        rule50_drawn = (rule50 != _IGNORE_50MR and rule50 >= _DTM50_HMC_COUNT)
+        rule50_drawn = rule50 != _IGNORE_50MR and rule50 >= _DTM50_HMC_COUNT
         r.wdl = self._probe_wdl_internal(w, cfg, board, depth)
         if r.wdl == _ILLEGAL:
             return r
@@ -3269,7 +3230,7 @@ class Tablebase:
         elif m50 is not None:
             d50 = self._probe_dtm50_internal(m50, cfg, board, r.wdl, _IGNORE_50MR, depth)
             r.dtm = d50.dtm
-            r.has_dtm = (d50.wdl != _ILLEGAL)
+            r.has_dtm = d50.wdl != _ILLEGAL
             r.dtz = d50.dtz
             r.has_dtz = d50.has_dtz
             _fill_dtc_from_bounds(r, _material_has_pawns(cfg), rule50)
@@ -3278,7 +3239,7 @@ class Tablebase:
                 d50 = self._probe_dtm50_internal(m50, cfg, board, r.wdl, rule50, depth)
                 r.dtm50_wdl = d50.wdl
                 r.dtm50 = d50.dtm
-                r.has_dtm50 = (d50.wdl != _ILLEGAL)
+                r.has_dtm50 = d50.wdl != _ILLEGAL
 
         else:
             m = self._open_dtm(cfg)
@@ -3360,8 +3321,7 @@ class Tablebase:
                 cr.dtm50_wdl = _DRAW
                 cr.has_dtm50 = best.has_dtm50
             else:
-                cr = self._probe_impl(cfg_c, cboard, 0 if live_clock else _IGNORE_50MR,
-                                     None, depth + 1)  # ep is zeroing
+                cr = self._probe_impl(cfg_c, cboard, 0 if live_clock else _IGNORE_50MR, None, depth + 1)  # ep is zeroing
             if cr.wdl == _ILLEGAL:
                 return _Result()
             my_wdl = _invert_wdl(cr.wdl)
@@ -3375,13 +3335,11 @@ class Tablebase:
 
                 best_dtm_wdl = _fold_dtm_wdl(my_wdl)
                 best_dtm = 1 + cr.dtm if cr.has_dtm else 0
-                best.dtm = (best_dtm if cr.has_dtm
-                            and best_dtm_wdl in (_WIN, _LOSE) else 0)
+                best.dtm = best_dtm if cr.has_dtm and best_dtm_wdl in (_WIN, _LOSE) else 0
                 best.has_dtm = cr.has_dtm
 
                 if live_clock:
-                    best_dtc_wdl, best_dtc_order, best_dtc = (
-                        _fold_50mr_wdl(my_wdl), 0, 1)
+                    best_dtc_wdl, best_dtc_order, best_dtc = (_fold_50mr_wdl(my_wdl), 0, 1)
                     best.dtc_wdl = best_dtc_wdl
                     best.dtc_order = 0
                     best.dtc = 0 if best_dtc_wdl == _DRAW else 1
@@ -3390,8 +3348,7 @@ class Tablebase:
                     best_dtm50_wdl = _invert_wdl(cr.dtm50_wdl) if cr.has_dtm50 else _ILLEGAL
                     best_dtm50 = 1 + cr.dtm50 if cr.has_dtm50 else 0
                     best.dtm50_wdl = best_dtm50_wdl
-                    best.dtm50 = (best_dtm50 if cr.has_dtm50
-                                  and best_dtm50_wdl in (_WIN, _LOSE) else 0)
+                    best.dtm50 = best_dtm50 if cr.has_dtm50 and best_dtm50_wdl in (_WIN, _LOSE) else 0
                     best.has_dtm50 = cr.has_dtm50
 
                 any_ep = True
@@ -3402,8 +3359,7 @@ class Tablebase:
             # An ep capture zeroes, so its DTZ is 1. The base DTZ is needed
             # only to break a class tie, so an unknown one doesn't block it.
             ep_outranks_dtz = _wdl_rank(my_wdl) > _wdl_rank(best_dtz_wdl)
-            if ep_outranks_dtz or (best.has_dtz
-                                   and _prefer_new(my_wdl, 1, best_dtz_wdl, best_dtz)):
+            if ep_outranks_dtz or (best.has_dtz and _prefer_new(my_wdl, 1, best_dtz_wdl, best_dtz)):
                 best_dtz_wdl, best_dtz = my_wdl, 1
                 best.dtz = 0 if my_wdl == _DRAW else 1
                 best.dtz_rounded = False
@@ -3422,10 +3378,9 @@ class Tablebase:
                 # An ep capture is a conversion one ply out: (0, 1), classed by
                 # the child's 50MR-folded WDL. The base only breaks a class tie.
                 my_dtc_wdl = _fold_50mr_wdl(_invert_wdl(cr.wdl))
-                if (_wdl_rank(my_dtc_wdl) > _wdl_rank(best_dtc_wdl)
-                        or (best.has_dtc and _prefer_new_dtc(my_dtc_wdl, 0, 1,
-                                                            best_dtc_wdl, best_dtc_order,
-                                                            best_dtc))):
+                if _wdl_rank(my_dtc_wdl) > _wdl_rank(best_dtc_wdl) or (
+                    best.has_dtc and _prefer_new_dtc(my_dtc_wdl, 0, 1, best_dtc_wdl, best_dtc_order, best_dtc)
+                ):
                     best_dtc_wdl, best_dtc_order, best_dtc = my_dtc_wdl, 0, 1
                     best.dtc_wdl = my_dtc_wdl
                     best.dtc_order = 0
@@ -3475,8 +3430,7 @@ class Tablebase:
                 self._read_count -= 1
                 self._read_condition.notify_all()
 
-    def _canonical_root(self, board: chess.Board
-                        ) -> tuple[_PieceConfig, chess.Board, int | None]:
+    def _canonical_root(self, board: chess.Board) -> tuple[_PieceConfig, chess.Board, int | None]:
         """Config, canonical board and split-off ep square to probe *board*,
         which is left as it is. Rooks holding a right are marks; so is the
         opposing pair, where its table is on disk (it duplicates its full
@@ -3486,9 +3440,12 @@ class Tablebase:
         men = (board.pawns, board.knights, board.bishops, board.rooks, board.queens)
         rights = board.clean_castling_rights()
         pair = _PairGroup.canonical_pair(board.pawns & white, board.pawns & black)
-        key = (tuple([chess.popcount(m & white) for m in men] + [chess.popcount(m & black) for m in men]),
-               chess.popcount(rights & white), chess.popcount(rights & black),
-               pair is not None)
+        key = (
+            tuple([chess.popcount(m & white) for m in men] + [chess.popcount(m & black) for m in men]),
+            chess.popcount(rights & white),
+            chess.popcount(rights & black),
+            pair is not None,
+        )
         root = self._roots.get(key)
         if root is None:
             if pair is not None:
@@ -3507,14 +3464,12 @@ class Tablebase:
         board.ep_square = None
         return cfg, board, ep
 
-    def _require(self, board: chess.Board,
-                 rule50: int | None = _IGNORE_50MR) -> _Result:
+    def _require(self, board: chess.Board, rule50: int | None = _IGNORE_50MR) -> _Result:
         # Unclocked by default for DTZ and DTM; DTC and DTM50 pass a clock.
         r = self._probe(board, rule50)
         if r.wdl == _ILLEGAL:
             with self._reading():  # naming the material may open a table
-                raise MissingTableError(
-                    f"no chesstb table for {self._canonical_root(board)[0].name()}")
+                raise MissingTableError(f"no chesstb table for {self._canonical_root(board)[0].name()}")
         return r
 
     def probe_wdl(self, board: chess.Board) -> int:
@@ -3537,8 +3492,7 @@ class Tablebase:
             # No distance table is read; a WIN stands despite unresolved ep.
             w = self._probe_wdl_impl(cfg, cboard, ep, 0)
             if w == _ILLEGAL:
-                raise MissingTableError(
-                    f"no chesstb table for {self._canonical_root(board)[0].name()}")
+                raise MissingTableError(f"no chesstb table for {self._canonical_root(board)[0].name()}")
             return _WDL_SIGNED[w]
 
     def get_wdl(self, board: chess.Board, default: int | None = None) -> int | None:
@@ -3574,8 +3528,7 @@ class Tablebase:
         except MissingTableError:
             return default
 
-    def probe_dtc(self, board: chess.Board,
-                  rule50: int | None = None) -> tuple[int, int]:
+    def probe_dtc(self, board: chess.Board, rule50: int | None = None) -> tuple[int, int]:
         """
         Probes the distance to conversion at the board's halfmove clock (or
         *rule50*), counting pawn pushes separately from other moves.

@@ -9,7 +9,6 @@ import logging
 import typing
 
 
-
 import chess
 import chess.engine
 import chess.variant
@@ -90,25 +89,23 @@ async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
 
     engine_group = parser.add_mutually_exclusive_group(required=True)
-    engine_group.add_argument("-u", "--uci",
-        help="The UCI engine under test.")
-    engine_group.add_argument("-x", "--xboard",
-        help="The XBoard engine under test.")
+    engine_group.add_argument("-u", "--uci", help="The UCI engine under test.")
+    engine_group.add_argument("-x", "--xboard", help="The XBoard engine under test.")
 
-    parser.add_argument("epd", nargs="+", type=argparse.FileType("r"),
-        help="EPD test suite(s).")
-    parser.add_argument("-v", "--variant", default="standard",
-        help="Use a non-standard chess variant.")
-    parser.add_argument("-t", "--threads", default=1, type=int,
-        help="Threads for use by the UCI engine.")
-    parser.add_argument("-m", "--movetime", default=1.0, type=float,
-        help="Time to move in seconds.")
-    parser.add_argument("-s", "--simple", dest="test_epd", action="store_const",
+    parser.add_argument("epd", nargs="+", type=argparse.FileType("r"), help="EPD test suite(s).")
+    parser.add_argument("-v", "--variant", default="standard", help="Use a non-standard chess variant.")
+    parser.add_argument("-t", "--threads", default=1, type=int, help="Threads for use by the UCI engine.")
+    parser.add_argument("-m", "--movetime", default=1.0, type=float, help="Time to move in seconds.")
+    parser.add_argument(
+        "-s",
+        "--simple",
+        dest="test_epd",
+        action="store_const",
         default=test_epd_with_fractional_scores,
         const=test_epd,
-        help="Run in simple mode without fractional scores.")
-    parser.add_argument("-d", "--debug", action="store_true",
-        help="Show debug logs.")
+        help="Run in simple mode without fractional scores.",
+    )
+    parser.add_argument("-d", "--debug", action="store_true", help="Show debug logs.")
 
     args = parser.parse_args()
 

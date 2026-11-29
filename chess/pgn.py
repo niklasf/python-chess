@@ -19,6 +19,7 @@ if typing.TYPE_CHECKING:
     from typing_extensions import override
 else:
     F = typing.TypeVar("F", bound=Callable[..., Any])
+
     def override(fn: F, /) -> F:
         return fn
 
@@ -86,7 +87,8 @@ _TAG_NAME_REGEX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_+#=:-]*\Z")
 
 _TAG_UNESCAPE_REGEX = re.compile(r"\\([\"\\])")
 
-_MOVETEXT_REGEX = re.compile(r"""
+_MOVETEXT_REGEX = re.compile(
+    r"""
     (
         [NBKRQ]?[a-h]?[1-8]?[\-x]?[a-h][1-8](?:=?[nbrqkNBRQK])?
         |[PNBRQK]?@[a-h][1-8]
@@ -104,7 +106,9 @@ _MOVETEXT_REGEX = re.compile(r"""
     |(\))
     |(\*|1-0|0-1|1/2-1/2)
     |([\?!]{1,2})
-    """, re.DOTALL | re.VERBOSE)
+    """,
+    re.DOTALL | re.VERBOSE,
+)
 
 _SKIP_MOVETEXT_REGEX = re.compile(r""";|\{|\}""")
 
@@ -134,11 +138,15 @@ _ANNOTATIONS_REGEX = re.compile(rf"\s*(?:{_ANNOTATION_PATTERN}\s*)+", re.VERBOSE
 
 _AnnotationKind = Literal["eval", "clk", "emt", "arrows"]
 
-_TIME_CONTROL_PART_REGEX = re.compile(r"""
+_TIME_CONTROL_PART_REGEX = re.compile(
+    r"""
     (?:(?P<moves>[1-9][0-9]*)/)?
     (?P<time>[0-9]+)
     (?:\+(?P<bonus>[0-9]+(?:\.[0-9]+)?)(?P<delay>[dD])?)?
-    """, re.VERBOSE)
+    """,
+    re.VERBOSE,
+)
+
 
 def _condense_affix(infix: str) -> Callable[[re.Match[str]], str]:
     def repl(match: re.Match[str]) -> str:
@@ -146,6 +154,7 @@ def _condense_affix(infix: str) -> Callable[[re.Match[str]], str]:
             return match.group("prefix") + infix + match.group("suffix")
         else:
             return match.group("prefix") and match.group("suffix")
+
     return repl
 
 
@@ -246,6 +255,7 @@ TAG_ROSTER = ["Event", "Site", "Date", "Round", "White", "Black", "Result"]
 class SkipType(enum.Enum):
     SKIP = None
 
+
 SKIP = SkipType.SKIP
 
 
@@ -312,9 +322,7 @@ class TimeControl:
             if not match:
                 raise ValueError(f"invalid time control: {pgn!r}")
 
-            part = TimeControlPart(
-                moves=int(match.group("moves")) if match.group("moves") else None,
-                time=int(match.group("time")))
+            part = TimeControlPart(moves=int(match.group("moves")) if match.group("moves") else None, time=int(match.group("time")))
             if match.group("bonus"):
                 if match.group("delay"):
                     part.delay = float(match.group("bonus"))
@@ -753,8 +761,15 @@ class GameNode(abc.ABC):
         """Removes a variation."""
         self.variations.remove(self.variation(move))
 
-    def add_variation(self, move: chess.Move, *, comment: str | list[str] = "", starting_comment: str | list[str] = "", nags: Iterable[int] = [],
-                      starting_nags: Iterable[int] = []) -> ChildNode:
+    def add_variation(
+        self,
+        move: chess.Move,
+        *,
+        comment: str | list[str] = "",
+        starting_comment: str | list[str] = "",
+        nags: Iterable[int] = [],
+        starting_nags: Iterable[int] = [],
+    ) -> ChildNode:
         """Creates a child node with the given attributes."""
         # Instantiate ChildNode only in this method.
         return ChildNode(self, move, comment=comment, starting_comment=starting_comment, nags=nags, starting_nags=starting_nags)
@@ -785,8 +800,15 @@ class GameNode(abc.ABC):
         """Returns an iterable over the main moves after this node."""
         return Mainline(self, lambda node: node.move)
 
-    def add_line(self, moves: Iterable[chess.Move], *, comment: str | list[str] = "", starting_comment: str | list[str] = "", nags: Iterable[int] = [],
-                 starting_nags: Iterable[int] = []) -> GameNode:
+    def add_line(
+        self,
+        moves: Iterable[chess.Move],
+        *,
+        comment: str | list[str] = "",
+        starting_comment: str | list[str] = "",
+        nags: Iterable[int] = [],
+        starting_nags: Iterable[int] = [],
+    ) -> GameNode:
         """
         Creates a sequence of child nodes for the given list of moves.
         Adds *starting_comment* and *starting_nags* to the first node of the
@@ -1011,8 +1033,16 @@ class ChildNode(GameNode):
     :data:`~chess.pgn.GameNode.nags` of the parent node.
     """
 
-    def __init__(self, parent: GameNode, move: chess.Move, *, comment: str | list[str] = "", starting_comment: str | list[str] = "", nags: Iterable[int] = [],
-                 starting_nags: Iterable[int] = []) -> None:
+    def __init__(
+        self,
+        parent: GameNode,
+        move: chess.Move,
+        *,
+        comment: str | list[str] = "",
+        starting_comment: str | list[str] = "",
+        nags: Iterable[int] = [],
+        starting_nags: Iterable[int] = [],
+    ) -> None:
         super().__init__(comment=comment, nags=nags)
         self._parent = parent
         self._move = move
@@ -1153,14 +1183,12 @@ class ChildNode(GameNode):
             return f"<{type(self).__name__} at {id(self):#x} (dangling: {self.move})>"
         else:
             return "<{} at {:#x} ({}{} {} ...)>".format(
-                type(self).__name__,
-                id(self),
-                parent_board.fullmove_number,
-                "." if parent_board.turn == chess.WHITE else "...",
-                parent_board.san(self.move))
+                type(self).__name__, id(self), parent_board.fullmove_number, "." if parent_board.turn == chess.WHITE else "...", parent_board.san(self.move)
+            )
 
 
 GameT = TypeVar("GameT", bound="Game")
+
 
 class Game(GameNode):
     """
@@ -1321,10 +1349,12 @@ class Game(GameNode):
             self.headers.get("Black", "?"),
             self.headers.get("Date", "????.??.??"),
             self.headers.get("Site", "?"),
-            f", {len(self.errors)} errors" if self.errors else "")
+            f", {len(self.errors)} errors" if self.errors else "",
+        )
 
 
 HeadersT = TypeVar("HeadersT", bound="Headers")
+
 
 class Headers(MutableMapping[str, str]):
     def __init__(self, data: Mapping[str, str] | Iterable[tuple[str, str]] | None = None, **kwargs: str) -> None:
@@ -1332,15 +1362,7 @@ class Headers(MutableMapping[str, str]):
         self._others: dict[str, str] = {}
 
         if data is None:
-            data = {
-                "Event": "?",
-                "Site": "?",
-                "Date": "????.??.??",
-                "Round": "?",
-                "White": "?",
-                "Black": "?",
-                "Result": "*"
-            }
+            data = {"Event": "?", "Site": "?", "Date": "????.??.??", "Round": "?", "White": "?", "Black": "?", "Result": "*"}
 
         self.update(data, **kwargs)
 
@@ -1355,15 +1377,14 @@ class Headers(MutableMapping[str, str]):
 
     def is_wild(self) -> bool:
         # http://www.freechess.org/Help/HelpFiles/wild.html
-        return self.get("Variant", "").lower() in [
-            "wild/0", "wild/1", "wild/2", "wild/3", "wild/4", "wild/5",
-            "wild/6", "wild/7", "wild/8", "wild/8a"]
+        return self.get("Variant", "").lower() in ["wild/0", "wild/1", "wild/2", "wild/3", "wild/4", "wild/5", "wild/6", "wild/7", "wild/8", "wild/8a"]
 
     def variant(self) -> type[chess.Board]:
         if "Variant" not in self or self.is_chess960() or self.is_wild():
             return chess.Board
         else:
             from chess.variant import find_variant
+
             return find_variant(self["Variant"])
 
     def board(self) -> chess.Board:
@@ -1409,9 +1430,7 @@ class Headers(MutableMapping[str, str]):
         return self.copy()
 
     def __repr__(self) -> str:
-        return "{}({})".format(
-            type(self).__name__,
-            ", ".join("{}={!r}".format(key, value) for key, value in self.items()))
+        return "{}({})".format(type(self).__name__, ", ".join("{}={!r}".format(key, value) for key, value in self.items()))
 
     @classmethod
     def builder(cls) -> HeadersBuilder[Self]:
@@ -1419,6 +1438,7 @@ class Headers(MutableMapping[str, str]):
 
 
 MainlineMapT = TypeVar("MainlineMapT")
+
 
 class Mainline(Generic[MainlineMapT]):
     def __init__(self, start: GameNode, f: Callable[[ChildNode], MainlineMapT]) -> None:
@@ -1796,7 +1816,7 @@ class StringExporterMixin:
         if self.headers:
             self.found_headers = True
             escaped_tagvalue = tagvalue.replace("\\", "\\\\").replace('"', '\\"')
-            self.write_line(f"[{tagname} \"{escaped_tagvalue}\"]")
+            self.write_line(f'[{tagname} "{escaped_tagvalue}"]')
 
     def end_headers(self) -> None:
         if self.found_headers:
@@ -1821,6 +1841,7 @@ class StringExporterMixin:
 
     def visit_comment(self, comment: str | list[str]) -> None:
         if self.comments and (self.variations or not self.variation_depth):
+
             def pgn_format(comments: list[str]) -> str:
                 edit = map(lambda s: s.replace("{", "").replace("}", ""), comments)
                 return " ".join(f"{{ {comment} }}" for comment in edit if comment)
@@ -2125,7 +2146,7 @@ def read_game(handle: TextIO, *, Visitor: Any = GameBuilder) -> Any:
                     close_index = line.find("}")
                     end_index = close_index - 1 if close_index > 0 and line[close_index - 1] == " " else close_index
                     comment_lines.append(line[:end_index])
-                    line = line[close_index + 1:]
+                    line = line[close_index + 1 :]
 
                 if not skip_variation_depth:
                     visitor.visit_comment("".join(comment_lines))
@@ -2158,8 +2179,11 @@ def read_game(handle: TextIO, *, Visitor: Any = GameBuilder) -> Any:
                 elif len(board_stack) > 1:
                     visitor.end_variation()
                     board_stack.pop()
-            elif (token in ["1-0", "0-1", "1/2-1/2", "*"] and len(board_stack) == 1
-                    and (not skip_variation_depth or (skip_after_error and skip_variation_depth == 1))):
+            elif (
+                token in ["1-0", "0-1", "1/2-1/2", "*"]
+                and len(board_stack) == 1
+                and (not skip_variation_depth or (skip_after_error and skip_variation_depth == 1))
+            ):
                 visitor.visit_result(token)
             elif skip_variation_depth:
                 continue

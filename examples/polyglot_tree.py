@@ -5,7 +5,6 @@
 import argparse
 
 
-
 import chess
 import chess.polyglot
 
@@ -21,11 +20,7 @@ def print_tree(args: argparse.Namespace, visited: set[int], level: int = 0) -> N
     visited.add(zobrist_hash)
 
     for entry in args.book.find_all(zobrist_hash):
-        print("{}├─ \033[1m{}\033[0m (weight: {}, learn: {})".format(
-            "|  " * level,
-            args.board.san(entry.move),
-            entry.weight,
-            entry.learn))
+        print("{}├─ \033[1m{}\033[0m (weight: {}, learn: {})".format("|  " * level, args.board.san(entry.move), entry.weight, entry.learn))
 
         args.board.push(entry.move)
         print_tree(args, visited, level + 1)

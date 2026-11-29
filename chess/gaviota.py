@@ -67,6 +67,7 @@ _WE_FLAG = 1
 _NS_FLAG = 2
 _NW_SE_FLAG = 4
 
+# fmt: off
 _ITOSQ = [
     chess.H7, chess.G7, chess.F7, chess.E7,
     chess.H6, chess.G6, chess.F6, chess.E6,
@@ -81,6 +82,7 @@ _ITOSQ = [
     chess.D3, chess.C3, chess.B3, chess.A3,
     chess.D2, chess.C2, chess.B2, chess.A2,
 ]
+# fmt: on
 
 _ENTRIES_PER_BLOCK = 16 * 1024
 
@@ -91,20 +93,26 @@ def _map24_b(s: int) -> int:
     s -= 8
     return ((s & 3) + s) >> 1
 
+
 def _map88(x: int) -> int:
     return x + (x & 56)
+
 
 def _in_queenside(x: int) -> int:
     return (x & (1 << 2)) == 0
 
+
 def _flip_we(x: int) -> int:
     return x ^ 7
+
 
 def _flip_ns(x: int) -> int:
     return x ^ 56
 
+
 def _flip_nw_se(x: int) -> int:
     return ((x & 7) << 3) | (x >> 3)
+
 
 def _idx_is_empty(x: int) -> int:
     return x == -1
@@ -140,8 +148,10 @@ def _flip_type(x: chess.Square, y: chess.Square) -> int:
 
     return ret
 
+
 def _init_flipt() -> list[list[int]]:
     return [[_flip_type(j, i) for i in range(64)] for j in range(64)]
+
 
 _FLIPT = _init_flipt()
 
@@ -167,6 +177,7 @@ def _init_pp48_idx() -> tuple[list[list[int]], list[int], list[int]]:
                 idx += 1
 
     return pp48_idx, pp48_sq_x, pp48_sq_y
+
 
 PP48_IDX, PP48_SQ_X, PP48_SQ_Y = _init_pp48_idx()
 
@@ -206,6 +217,7 @@ def _init_ppp48_idx() -> tuple[list[list[list[int]]], list[int], list[int], list
 
     return ppp48_idx, ppp48_sq_x, ppp48_sq_y, ppp48_sq_z
 
+
 PPP48_IDX, PPP48_SQ_X, PPP48_SQ_Y, PPP48_SQ_Z = _init_ppp48_idx()
 
 
@@ -216,7 +228,6 @@ def _init_aaidx() -> tuple[list[int], list[list[int]]]:
     idx = 0
     for x in range(64):
         for y in range(x + 1, 64):
-
             if _idx_is_empty(aaidx[x][y]):
                 # Still empty.
                 aaidx[x][y] = idx
@@ -225,6 +236,7 @@ def _init_aaidx() -> tuple[list[int], list[list[int]]]:
                 idx += 1
 
     return aabase, aaidx
+
 
 AABASE, AAIDX = _init_aaidx()
 
@@ -253,6 +265,7 @@ def _init_aaa() -> tuple[list[int], list[list[int]]]:
 
     return aaa_base, aaa_xyz
 
+
 AAA_BASE, AAA_XYZ = _init_aaa()
 
 
@@ -272,14 +285,14 @@ def _pp_putanchorfirst(a: int, b: int) -> tuple[int, int]:
         col = x & 7
         inv = col ^ 7
         x = (1 << col) | (1 << inv)
-        x &= (x - 1)
+        x &= x - 1
         hi_a = x
 
         x = b
         col = x & 7
         inv = col ^ 7
         x = (1 << col) | (1 << inv)
-        x &= (x - 1)
+        x &= x - 1
         hi_b = x
 
         if hi_b > hi_a:
@@ -300,6 +313,7 @@ def _pp_putanchorfirst(a: int, b: int) -> tuple[int, int]:
 
     return anchor, loosen
 
+
 def _wsq_to_pidx24(pawn: int) -> int:
     sq = pawn
 
@@ -309,6 +323,7 @@ def _wsq_to_pidx24(pawn: int) -> int:
     idx24 = (sq + (sq & 3)) >> 1
     return idx24
 
+
 def _wsq_to_pidx48(pawn: int) -> int:
     sq = pawn
 
@@ -317,6 +332,7 @@ def _wsq_to_pidx48(pawn: int) -> int:
 
     idx48 = sq
     return idx48
+
 
 def _init_ppidx() -> tuple[list[list[int]], list[int], list[int]]:
     ppidx = [[-1] * 48 for _ in range(24)]
@@ -350,6 +366,7 @@ def _init_ppidx() -> tuple[list[list[int]], list[int], list[int]]:
 
     return ppidx, pp_hi24, pp_lo48
 
+
 PPIDX, PP_HI24, PP_LO48 = _init_ppidx()
 
 
@@ -378,6 +395,7 @@ def _norm_kkindex(x: chess.Square, y: chess.Square) -> tuple[int, int]:
 
     return x, y
 
+
 def _init_kkidx() -> tuple[list[list[int]], list[int], list[int]]:
     kkidx = [[-1] * 64 for _ in range(64)]
     bksq = [-1] * _MAX_KKINDEX
@@ -398,6 +416,7 @@ def _init_kkidx() -> tuple[list[list[int]], list[int], list[int]]:
                     idx += 1
 
     return kkidx, wksq, bksq
+
 
 KKIDX, WKSQ, BKSQ = _init_kkidx()
 
@@ -429,6 +448,7 @@ def _kxk_pctoindex(c: _Request) -> int:
 
     return ki * BLOCK_Ax + ws[1]
 
+
 def _kapkb_pctoindex(c: _Request) -> int:
     BLOCK_A = 64 * 64 * 64 * 64
     BLOCK_B = 64 * 64 * 64
@@ -454,10 +474,11 @@ def _kapkb_pctoindex(c: _Request) -> int:
 
     sq = pawn
     sq ^= 56  # flip_ns
-    sq -= 8   # Down one row
+    sq -= 8  # Down one row
     pslice = (sq + (sq & 3)) >> 1
 
     return pslice * BLOCK_A + wk * BLOCK_B + bk * BLOCK_C + wa * BLOCK_D + ba
+
 
 def _kabpk_pctoindex(c: _Request) -> int:
     BLOCK_A = 64 * 64 * 64 * 64
@@ -482,6 +503,7 @@ def _kabpk_pctoindex(c: _Request) -> int:
     pslice = _wsq_to_pidx24(pawn)
 
     return pslice * BLOCK_A + wk * BLOCK_B + bk * BLOCK_C + wa * BLOCK_D + wb
+
 
 def _kabkp_pctoindex(c: _Request) -> int:
     BLOCK_A = 64 * 64 * 64 * 64
@@ -512,6 +534,7 @@ def _kabkp_pctoindex(c: _Request) -> int:
 
     return pslice * BLOCK_A + wk * BLOCK_B + bk * BLOCK_C + wa * BLOCK_D + wb
 
+
 def _kaapk_pctoindex(c: _Request) -> int:
     BLOCK_C = _MAX_AAINDEX
     BLOCK_B = 64 * BLOCK_C
@@ -539,6 +562,7 @@ def _kaapk_pctoindex(c: _Request) -> int:
         return _NOINDEX
 
     return pslice * BLOCK_A + wk * BLOCK_B + bk * BLOCK_C + aa_combo
+
 
 def _kaakp_pctoindex(c: _Request) -> int:
     BLOCK_C = _MAX_AAINDEX
@@ -568,6 +592,7 @@ def _kaakp_pctoindex(c: _Request) -> int:
         return _NOINDEX
 
     return pslice * BLOCK_A + wk * BLOCK_B + bk * BLOCK_C + aa_combo
+
 
 def _kapkp_pctoindex(c: _Request) -> int:
     BLOCK_A = 64 * 64 * 64
@@ -600,6 +625,7 @@ def _kapkp_pctoindex(c: _Request) -> int:
 
     return pp_slice * BLOCK_A + wk * BLOCK_B + bk * BLOCK_C + wa
 
+
 def _kappk_pctoindex(c: _Request) -> int:
     BLOCK_A = 64 * 64 * 64
     BLOCK_B = 64 * 64
@@ -631,6 +657,7 @@ def _kappk_pctoindex(c: _Request) -> int:
 
     return pp_slice * BLOCK_A + wk * BLOCK_B + bk * BLOCK_C + wa
 
+
 def _kppka_pctoindex(c: _Request) -> int:
     BLOCK_A = 64 * 64 * 64
     BLOCK_B = 64 * 64
@@ -660,6 +687,7 @@ def _kppka_pctoindex(c: _Request) -> int:
         return _NOINDEX
 
     return pp_slice * BLOCK_A + wk * BLOCK_B + bk * BLOCK_C + ba
+
 
 def _kabck_pctoindex(c: _Request) -> int:
     N_WHITE = 4
@@ -692,6 +720,7 @@ def _kabck_pctoindex(c: _Request) -> int:
 
     return ki * BLOCK_A + ws[1] * BLOCK_B + ws[2] * BLOCK_C + ws[3]
 
+
 def _kabbk_pctoindex(c: _Request) -> int:
     N_WHITE = 4
     N_BLACK = 1
@@ -722,6 +751,7 @@ def _kabbk_pctoindex(c: _Request) -> int:
         return _NOINDEX
 
     return ki * BLOCK_Ax + ai * BLOCK_Bx + ws[1]
+
 
 def _kaabk_pctoindex(c: _Request) -> int:
     N_WHITE = 4
@@ -754,10 +784,12 @@ def _kaabk_pctoindex(c: _Request) -> int:
 
     return ki * BLOCK_Ax + ai * BLOCK_Bx + ws[3]
 
+
 def _aaa_getsubi(x: int, y: int, z: int) -> int:
     bse = AAA_BASE[z]
     calc_idx = x + (y - 1) * y // 2 + bse
     return calc_idx
+
 
 def _kaaak_pctoindex(c: _Request) -> int:
     N_WHITE = 4
@@ -806,6 +838,7 @@ def _kaaak_pctoindex(c: _Request) -> int:
 
     return ki * BLOCK_Ax + ai
 
+
 def _kppkp_pctoindex(c: _Request) -> int:
     BLOCK_Ax = _MAX_PP48_INDEX * 64 * 64
     BLOCK_Bx = 64 * 64
@@ -837,6 +870,7 @@ def _kppkp_pctoindex(c: _Request) -> int:
 
     return k * BLOCK_Ax + pp48_slice * BLOCK_Bx + wk * BLOCK_Cx + bk
 
+
 def _kaakb_pctoindex(c: _Request) -> int:
     N_WHITE = 3
     N_BLACK = 2
@@ -867,6 +901,7 @@ def _kaakb_pctoindex(c: _Request) -> int:
         return _NOINDEX
 
     return ki * BLOCK_Ax + ai * BLOCK_Bx + bs[1]
+
 
 def _kabkc_pctoindex(c: _Request) -> int:
     N_WHITE = 3
@@ -900,6 +935,7 @@ def _kabkc_pctoindex(c: _Request) -> int:
 
     return ki * BLOCK_Ax + ws[1] * BLOCK_Bx + ws[2] * BLOCK_Cx + bs[1]
 
+
 def _kpkp_pctoindex(c: _Request) -> int:
     BLOCK_Ax = 64 * 64
     BLOCK_Bx = 64
@@ -928,6 +964,7 @@ def _kpkp_pctoindex(c: _Request) -> int:
 
     return pp_slice * BLOCK_Ax + wk * BLOCK_Bx + bk
 
+
 def _kppk_pctoindex(c: _Request) -> int:
     BLOCK_Ax = 64 * 64
     BLOCK_Bx = 64
@@ -954,6 +991,7 @@ def _kppk_pctoindex(c: _Request) -> int:
 
     return pp_slice * BLOCK_Ax + wk * BLOCK_Bx + bk
 
+
 def _kapk_pctoindex(c: _Request) -> int:
     BLOCK_Ax = 64 * 64 * 64
     BLOCK_Bx = 64 * 64
@@ -975,10 +1013,11 @@ def _kapk_pctoindex(c: _Request) -> int:
 
     sq = pawn
     sq ^= 56  # flip_ns
-    sq -= 8   # Down one row
-    pslice = ((sq + (sq & 3)) >> 1)
+    sq -= 8  # Down one row
+    pslice = (sq + (sq & 3)) >> 1
 
     return pslice * BLOCK_Ax + wk * BLOCK_Bx + bk * BLOCK_Cx + wa
+
 
 def _kabk_pctoindex(c: _Request) -> int:
     BLOCK_Ax = 64 * 64
@@ -1008,6 +1047,7 @@ def _kabk_pctoindex(c: _Request) -> int:
 
     return ki * BLOCK_Ax + ws[1] * BLOCK_Bx + ws[2]
 
+
 def _kakp_pctoindex(c: _Request) -> int:
     BLOCK_Ax = 64 * 64 * 64
     BLOCK_Bx = 64 * 64
@@ -1032,6 +1072,7 @@ def _kakp_pctoindex(c: _Request) -> int:
     pslice = (sq + (sq & 3)) >> 1
 
     return pslice * BLOCK_Ax + wk * BLOCK_Bx + bk * BLOCK_Cx + wa
+
 
 def _kaak_pctoindex(c: _Request) -> int:
     N_WHITE = 3
@@ -1062,6 +1103,7 @@ def _kaak_pctoindex(c: _Request) -> int:
         return _NOINDEX
 
     return ki * BLOCK_Ax + ai
+
 
 def _kakb_pctoindex(c: _Request) -> int:
     BLOCK_Ax = 64 * 64
@@ -1097,6 +1139,7 @@ def _kakb_pctoindex(c: _Request) -> int:
 
     return ki * BLOCK_Ax + ws[1] * BLOCK_Bx + bs[1]
 
+
 def _kpk_pctoindex(c: _Request) -> int:
     BLOCK_A = 64 * 64
     BLOCK_B = 64
@@ -1115,11 +1158,12 @@ def _kpk_pctoindex(c: _Request) -> int:
 
     sq = pawn
     sq ^= 56  # flip_ns
-    sq -= 8   # Down one row
-    pslice = ((sq + (sq & 3)) >> 1)
+    sq -= 8  # Down one row
+    pslice = (sq + (sq & 3)) >> 1
 
     res = pslice * BLOCK_A + wk * BLOCK_B + bk
     return res
+
 
 def _kpppk_pctoindex(c: _Request) -> int:
     BLOCK_A = 64 * 64
@@ -1163,61 +1207,48 @@ class _EndgameKey:
         self.slice_n = slice_n
         self.pctoi = pctoi
 
+
 _EGKEY = {
     "kqk": _EndgameKey(_MAX_KXK, 1, _kxk_pctoindex),
     "krk": _EndgameKey(_MAX_KXK, 1, _kxk_pctoindex),
     "kbk": _EndgameKey(_MAX_KXK, 1, _kxk_pctoindex),
     "knk": _EndgameKey(_MAX_KXK, 1, _kxk_pctoindex),
     "kpk": _EndgameKey(_MAX_kpk, 24, _kpk_pctoindex),
-
     "kqkq": _EndgameKey(_MAX_kakb, 1, _kakb_pctoindex),
     "kqkr": _EndgameKey(_MAX_kakb, 1, _kakb_pctoindex),
     "kqkb": _EndgameKey(_MAX_kakb, 1, _kakb_pctoindex),
     "kqkn": _EndgameKey(_MAX_kakb, 1, _kakb_pctoindex),
-
     "krkr": _EndgameKey(_MAX_kakb, 1, _kakb_pctoindex),
     "krkb": _EndgameKey(_MAX_kakb, 1, _kakb_pctoindex),
     "krkn": _EndgameKey(_MAX_kakb, 1, _kakb_pctoindex),
-
     "kbkb": _EndgameKey(_MAX_kakb, 1, _kakb_pctoindex),
     "kbkn": _EndgameKey(_MAX_kakb, 1, _kakb_pctoindex),
-
     "knkn": _EndgameKey(_MAX_kakb, 1, _kakb_pctoindex),
-
     "kqqk": _EndgameKey(_MAX_kaak, 1, _kaak_pctoindex),
     "kqrk": _EndgameKey(_MAX_kabk, 1, _kabk_pctoindex),
     "kqbk": _EndgameKey(_MAX_kabk, 1, _kabk_pctoindex),
     "kqnk": _EndgameKey(_MAX_kabk, 1, _kabk_pctoindex),
-
     "krrk": _EndgameKey(_MAX_kaak, 1, _kaak_pctoindex),
     "krbk": _EndgameKey(_MAX_kabk, 1, _kabk_pctoindex),
     "krnk": _EndgameKey(_MAX_kabk, 1, _kabk_pctoindex),
-
     "kbbk": _EndgameKey(_MAX_kaak, 1, _kaak_pctoindex),
     "kbnk": _EndgameKey(_MAX_kabk, 1, _kabk_pctoindex),
-
     "knnk": _EndgameKey(_MAX_kaak, 1, _kaak_pctoindex),
     "kqkp": _EndgameKey(_MAX_kakp, 24, _kakp_pctoindex),
     "krkp": _EndgameKey(_MAX_kakp, 24, _kakp_pctoindex),
     "kbkp": _EndgameKey(_MAX_kakp, 24, _kakp_pctoindex),
     "knkp": _EndgameKey(_MAX_kakp, 24, _kakp_pctoindex),
-
     "kqpk": _EndgameKey(_MAX_kapk, 24, _kapk_pctoindex),
     "krpk": _EndgameKey(_MAX_kapk, 24, _kapk_pctoindex),
     "kbpk": _EndgameKey(_MAX_kapk, 24, _kapk_pctoindex),
     "knpk": _EndgameKey(_MAX_kapk, 24, _kapk_pctoindex),
-
     "kppk": _EndgameKey(_MAX_kppk, _MAX_PPINDEX, _kppk_pctoindex),
-
     "kpkp": _EndgameKey(_MAX_kpkp, _MAX_PpINDEX, _kpkp_pctoindex),
-
     "kppkp": _EndgameKey(_MAX_kppkp, 24 * _MAX_PP48_INDEX, _kppkp_pctoindex),
-
     "kbbkr": _EndgameKey(_MAX_kaakb, 1, _kaakb_pctoindex),
     "kbbkb": _EndgameKey(_MAX_kaakb, 1, _kaakb_pctoindex),
     "knnkb": _EndgameKey(_MAX_kaakb, 1, _kaakb_pctoindex),
     "knnkn": _EndgameKey(_MAX_kaakb, 1, _kaakb_pctoindex),
-
     "kqqqk": _EndgameKey(_MAX_kaaak, 1, _kaaak_pctoindex),
     "kqqrk": _EndgameKey(_MAX_kaabk, 1, _kaabk_pctoindex),
     "kqqbk": _EndgameKey(_MAX_kaabk, 1, _kaabk_pctoindex),
@@ -1274,7 +1305,6 @@ _EGKEY = {
     "kbnkn": _EndgameKey(_MAX_kabkc, 1, _kabkc_pctoindex),
     "knnkq": _EndgameKey(_MAX_kaakb, 1, _kaakb_pctoindex),
     "knnkr": _EndgameKey(_MAX_kaakb, 1, _kaakb_pctoindex),
-
     "kqqpk": _EndgameKey(_MAX_kaapk, 24, _kaapk_pctoindex),
     "kqrpk": _EndgameKey(_MAX_kabpk, 24, _kabpk_pctoindex),
     "kqbpk": _EndgameKey(_MAX_kabpk, 24, _kabpk_pctoindex),
@@ -1285,12 +1315,10 @@ _EGKEY = {
     "kbbpk": _EndgameKey(_MAX_kaapk, 24, _kaapk_pctoindex),
     "kbnpk": _EndgameKey(_MAX_kabpk, 24, _kabpk_pctoindex),
     "knnpk": _EndgameKey(_MAX_kaapk, 24, _kaapk_pctoindex),
-
     "kqppk": _EndgameKey(_MAX_kappk, _MAX_PPINDEX, _kappk_pctoindex),
     "krppk": _EndgameKey(_MAX_kappk, _MAX_PPINDEX, _kappk_pctoindex),
     "kbppk": _EndgameKey(_MAX_kappk, _MAX_PPINDEX, _kappk_pctoindex),
     "knppk": _EndgameKey(_MAX_kappk, _MAX_PPINDEX, _kappk_pctoindex),
-
     "kqpkq": _EndgameKey(_MAX_kapkb, 24, _kapkb_pctoindex),
     "kqpkr": _EndgameKey(_MAX_kapkb, 24, _kapkb_pctoindex),
     "kqpkb": _EndgameKey(_MAX_kapkb, 24, _kapkb_pctoindex),
@@ -1311,7 +1339,6 @@ _EGKEY = {
     "kppkr": _EndgameKey(_MAX_kppka, _MAX_PPINDEX, _kppka_pctoindex),
     "kppkb": _EndgameKey(_MAX_kppka, _MAX_PPINDEX, _kppka_pctoindex),
     "kppkn": _EndgameKey(_MAX_kppka, _MAX_PPINDEX, _kppka_pctoindex),
-
     "kqqkp": _EndgameKey(_MAX_kaakp, 24, _kaakp_pctoindex),
     "kqrkp": _EndgameKey(_MAX_kabkp, 24, _kabkp_pctoindex),
     "kqbkp": _EndgameKey(_MAX_kabkp, 24, _kabkp_pctoindex),
@@ -1322,12 +1349,10 @@ _EGKEY = {
     "kbbkp": _EndgameKey(_MAX_kaakp, 24, _kaakp_pctoindex),
     "kbnkp": _EndgameKey(_MAX_kabkp, 24, _kabkp_pctoindex),
     "knnkp": _EndgameKey(_MAX_kaakp, 24, _kaakp_pctoindex),
-
     "kqpkp": _EndgameKey(_MAX_kapkp, _MAX_PpINDEX, _kapkp_pctoindex),
     "krpkp": _EndgameKey(_MAX_kapkp, _MAX_PpINDEX, _kapkp_pctoindex),
     "kbpkp": _EndgameKey(_MAX_kapkp, _MAX_PpINDEX, _kapkp_pctoindex),
     "knpkp": _EndgameKey(_MAX_kapkp, _MAX_PpINDEX, _kapkp_pctoindex),
-
     "kpppk": _EndgameKey(_MAX_kpppk, _MAX_PPP48_INDEX, _kpppk_pctoindex),
 }
 
@@ -1337,8 +1362,10 @@ def _sortlists(ws: list[int], wp: list[int]) -> tuple[list[int], list[int]]:
     wp2, ws2 = zip(*z)
     return list(ws2), list(wp2)
 
+
 def _egtb_block_unpack(side: int, n: int, bp: bytes) -> list[int]:
     return [_dtm_unpack(side, i) for i in bp[:n]]
+
 
 def _split_index(i: int) -> tuple[int, int]:
     return divmod(i, _ENTRIES_PER_BLOCK)
@@ -1362,8 +1389,10 @@ _iBMATEt = _tb_BMATE | 4
 def _opp(side: int) -> int:
     return 1 if side == 0 else 0
 
+
 def _unpackdist(d: int) -> tuple[int, int]:
     return d >> _PLYSHIFT, d & _INFOMASK
+
 
 def _dtm_unpack(stm: int, packed: int) -> int:
     p = packed
@@ -1818,7 +1847,7 @@ class NativeTablebase:
             ctypes.POINTER(ctypes.c_ubyte),
             ctypes.POINTER(ctypes.c_ubyte),
             ctypes.POINTER(ctypes.c_uint),
-            ctypes.POINTER(ctypes.c_uint)
+            ctypes.POINTER(ctypes.c_uint),
         ]
 
         if self._libgtb.tb_is_initialized():
@@ -1976,8 +2005,9 @@ def open_tablebase_native(directory: _StrPath, *, libgtb: str | None = None, Lib
     return tables
 
 
-def open_tablebase(directory: _StrPath, *, libgtb: str | None = None,
-                   LibraryLoader: ctypes.LibraryLoader[ctypes.CDLL] = ctypes.cdll) -> NativeTablebase | PythonTablebase:
+def open_tablebase(
+    directory: _StrPath, *, libgtb: str | None = None, LibraryLoader: ctypes.LibraryLoader[ctypes.CDLL] = ctypes.cdll
+) -> NativeTablebase | PythonTablebase:
     """
     Opens a collection of tables for probing.
 

@@ -38,6 +38,7 @@ def parallel_perft(pool: multiprocessing.pool.Pool, depth: int, board: chess.Boa
     if depth == 1:
         return board.legal_moves.count()
     elif depth > 1:
+
         def successors(board: chess.Board) -> Iterator[chess.Board]:
             for move in board.legal_moves:
                 board_after = board.copy(stack=False)
@@ -113,13 +114,10 @@ def main(perft_file: TextIO, VariantBoard: type[chess.Board], perft_f: Callable[
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("perft", nargs="+", type=argparse.FileType("r"),
-        help="Perft test suite(s)")
+    parser.add_argument("perft", nargs="+", type=argparse.FileType("r"), help="Perft test suite(s)")
     parser.add_argument("--max-depth", type=int, help="Skip deeper perft tests")
-    parser.add_argument("--max-nodes", type=int, default=1000000,
-        help="Skip larger perft tests. Defaults to 1000000")
-    parser.add_argument("-v", "--variant", default="standard",
-        help="Use a non-standard chess variant")
+    parser.add_argument("--max-nodes", type=int, default=1000000, help="Skip larger perft tests. Defaults to 1000000")
+    parser.add_argument("-v", "--variant", default="standard", help="Use a non-standard chess variant")
     parser.add_argument("-t", "--threads", type=int, help="Number of threads")
 
     args = parser.parse_args()

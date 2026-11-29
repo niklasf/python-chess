@@ -19,6 +19,7 @@ StrOrBytesPath: TypeAlias = str | bytes | os.PathLike[str] | os.PathLike[bytes]
 ENTRY_STRUCT = struct.Struct(">QHHI")
 
 
+# fmt: off
 POLYGLOT_RANDOM_ARRAY = [
     0x9D39247E33776D41, 0x2AF7398005AAA5C7, 0x44DB015024623547, 0x9C15F73E62A76AE2,
     0x75834465489C0C89, 0x3290AC3A203001BF, 0x0FBBAD1F61042279, 0xE83A908FF2FB60CA,
@@ -217,6 +218,7 @@ POLYGLOT_RANDOM_ARRAY = [
     0xCF3145DE0ADD4289, 0xD0E4427A5514FB72, 0x77C621CC9FB3A483, 0x67A34DAC4356550B,
     0xF8D626AAAF278509
 ]
+# fmt: on
 
 
 class ZobristHasher:
@@ -269,8 +271,7 @@ class ZobristHasher:
         return self.array[780] if board.turn == chess.WHITE else 0
 
     def __call__(self, board: chess.Board) -> int:
-        return (self.hash_board(board) ^ self.hash_castling(board) ^
-                self.hash_ep_square(board) ^ self.hash_turn(board))
+        return self.hash_board(board) ^ self.hash_castling(board) ^ self.hash_ep_square(board) ^ self.hash_turn(board)
 
 
 def zobrist_hash(board: chess.Board, *, _hasher: Callable[[chess.Board], int] = ZobristHasher(POLYGLOT_RANDOM_ARRAY)) -> int:
@@ -362,8 +363,8 @@ class MemoryMappedReader:
             raise IndexError()
 
         # Extract source and target square.
-        to_square = raw_move & 0x3f
-        from_square = (raw_move >> 6) & 0x3f
+        to_square = raw_move & 0x3F
+        from_square = (raw_move >> 6) & 0x3F
 
         # Extract the promotion type.
         promotion_part = (raw_move >> 12) & 0x7
@@ -453,15 +454,17 @@ class MemoryMappedReader:
         except ValueError:
             raise IndexError()
 
-    def get(self, board: chess.Board | int, default: Entry | None = None, *, minimum_weight: int = 1,
-            exclude_moves: Container[chess.Move] = []) -> Entry | None:
+    def get(
+        self, board: chess.Board | int, default: Entry | None = None, *, minimum_weight: int = 1, exclude_moves: Container[chess.Move] = []
+    ) -> Entry | None:
         try:
             return self.find(board, minimum_weight=minimum_weight, exclude_moves=exclude_moves)
         except IndexError:
             return default
 
-    def choice(self, board: chess.Board | int, *, minimum_weight: int = 1, exclude_moves: Container[chess.Move] = [],
-               random: random.Random | None = None) -> Entry:
+    def choice(
+        self, board: chess.Board | int, *, minimum_weight: int = 1, exclude_moves: Container[chess.Move] = [], random: random.Random | None = None
+    ) -> Entry:
         """
         Uniformly selects a random entry for the given position.
 

@@ -27,6 +27,7 @@ _UINT16 = struct.Struct("<H")
 
 TBPIECES = 7
 
+# fmt: off
 _TRIANGLE = [
     6, 0, 1, 2, 2, 1, 0, 6,
     0, 7, 3, 4, 4, 3, 7, 0,
@@ -37,15 +38,20 @@ _TRIANGLE = [
     0, 7, 3, 4, 4, 3, 7, 0,
     6, 0, 1, 2, 2, 1, 0, 6,
 ]
+# fmt: on
 
 _INVTRIANGLE = [1, 2, 3, 10, 11, 19, 0, 9, 18, 27]
+
 
 def _offdiag(square: chess.Square) -> int:
     return chess.square_rank(square) - chess.square_file(square)
 
+
 def _flipdiag(square: chess.Square) -> chess.Square:
     return ((square >> 3) | (square << 3)) & 63
 
+
+# fmt: off
 _LOWER = [
     28,  0,  1,  2,  3,  4,  5,  6,
      0, 29,  7,  8,  9, 10, 11, 12,
@@ -283,6 +289,7 @@ _PP_IDX = [[
      -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,
 ]]
 
+
 def _test45(sq: chess.Square) -> bool:
     return bool(chess.BB_SQUARES[sq] & (chess.BB_A5 | chess.BB_A6 | chess.BB_A7 |
                                         chess.BB_B5 | chess.BB_B6 |
@@ -298,12 +305,15 @@ _MTWIST = [
     61, 10, 36, 28, 27, 35,  9, 58,
     14, 60, 52, 44, 43, 51, 59, 13,
 ]
+# fmt: on
+
 
 def _binom(x: int, y: int) -> int:
     try:
         return math.factorial(x) // math.factorial(y) // math.factorial(x - y)
     except ValueError:
         return 0
+
 
 _PAWNIDX = [[0 for _ in range(24)] for _ in range(5)]
 
@@ -364,10 +374,11 @@ _TABLENAME_REGEX = re.compile(r"^[KQRBNP]+v[KQRBNP]+\Z")
 
 def is_tablename(name: str, *, one_king: bool = True, piece_count: int | None = TBPIECES, normalized: bool = True) -> bool:
     return (
-        (piece_count is None or len(name) <= piece_count + 1) and
-        bool(_TABLENAME_REGEX.match(name)) and
-        (not normalized or normalize_tablename(name) == name) and
-        (not one_king or (name != "KvK" and name.startswith("K") and "vK" in name)))
+        (piece_count is None or len(name) <= piece_count + 1)
+        and bool(_TABLENAME_REGEX.match(name))
+        and (not normalized or normalize_tablename(name) == name)
+        and (not one_king or (name != "KvK" and name.startswith("K") and "vK" in name))
+    )
 
 
 def tablenames(*, one_king: bool = True, piece_count: int = 6) -> Iterator[str]:
@@ -448,21 +459,23 @@ def calc_key(board: chess.BaseBoard, *, mirror: bool = False) -> str:
     w = board.occupied_co[chess.WHITE ^ mirror]
     b = board.occupied_co[chess.BLACK ^ mirror]
 
-    return "".join([
-        "K" * chess.popcount(board.kings & w),
-        "Q" * chess.popcount(board.queens & w),
-        "R" * chess.popcount(board.rooks & w),
-        "B" * chess.popcount(board.bishops & w),
-        "N" * chess.popcount(board.knights & w),
-        "P" * chess.popcount(board.pawns & w),
-        "v",
-        "K" * chess.popcount(board.kings & b),
-        "Q" * chess.popcount(board.queens & b),
-        "R" * chess.popcount(board.rooks & b),
-        "B" * chess.popcount(board.bishops & b),
-        "N" * chess.popcount(board.knights & b),
-        "P" * chess.popcount(board.pawns & b),
-    ])
+    return "".join(
+        [
+            "K" * chess.popcount(board.kings & w),
+            "Q" * chess.popcount(board.queens & w),
+            "R" * chess.popcount(board.rooks & w),
+            "B" * chess.popcount(board.bishops & w),
+            "N" * chess.popcount(board.knights & w),
+            "P" * chess.popcount(board.pawns & w),
+            "v",
+            "K" * chess.popcount(board.kings & b),
+            "Q" * chess.popcount(board.queens & b),
+            "R" * chess.popcount(board.rooks & b),
+            "B" * chess.popcount(board.bishops & b),
+            "N" * chess.popcount(board.knights & b),
+            "P" * chess.popcount(board.pawns & b),
+        ]
+    )
 
 
 def _recalc_key(pieces: list[chess.PieceType], *, mirror: bool = False) -> str:
@@ -472,21 +485,23 @@ def _recalc_key(pieces: list[chess.PieceType], *, mirror: bool = False) -> str:
     w = 8 if mirror else 0
     b = 0 if mirror else 8
 
-    return "".join([
-        "K" * pieces.count(6 ^ w),
-        "Q" * pieces.count(5 ^ w),
-        "R" * pieces.count(4 ^ w),
-        "B" * pieces.count(3 ^ w),
-        "N" * pieces.count(2 ^ w),
-        "P" * pieces.count(1 ^ w),
-        "v",
-        "K" * pieces.count(6 ^ b),
-        "Q" * pieces.count(5 ^ b),
-        "R" * pieces.count(4 ^ b),
-        "B" * pieces.count(3 ^ b),
-        "N" * pieces.count(2 ^ b),
-        "P" * pieces.count(1 ^ b),
-    ])
+    return "".join(
+        [
+            "K" * pieces.count(6 ^ w),
+            "Q" * pieces.count(5 ^ w),
+            "R" * pieces.count(4 ^ w),
+            "B" * pieces.count(3 ^ w),
+            "N" * pieces.count(2 ^ w),
+            "P" * pieces.count(1 ^ w),
+            "v",
+            "K" * pieces.count(6 ^ b),
+            "Q" * pieces.count(5 ^ b),
+            "R" * pieces.count(4 ^ b),
+            "B" * pieces.count(3 ^ b),
+            "N" * pieces.count(2 ^ b),
+            "P" * pieces.count(1 ^ b),
+        ]
+    )
 
 
 def _subfactor(k: int, n: int) -> int:
@@ -506,6 +521,7 @@ def _dtz_before_zeroing(wdl: int) -> int:
 
 class MissingTableError(KeyError):
     """Can not probe position because a required table is missing."""
+
     pass
 
 
@@ -610,7 +626,7 @@ class _Table:
         assert self.data
 
         valid_magics = [magic, self.has_pawns and pawnless_magic]
-        if self.data[:min(4, len(self.data))] not in valid_magics:
+        if self.data[: min(4, len(self.data))] not in valid_magics:
             raise IOError(f"invalid magic header: ensure {self.path!r} is a valid syzygy tablebase file")
 
     def setup_pairs(self, data_ptr: int, tb_size: int, size_idx: int, wdl: int) -> _PairsData:
@@ -712,7 +728,7 @@ class _Table:
 
     def calc_factors_pawn(self, factor: list[int], order: int, order2: int, norm: list[int], f: int) -> int:
         i = norm[0]
-        if order2 < 0x0f:
+        if order2 < 0x0F:
             i += norm[i]
         n = 64 - i
 
@@ -752,10 +768,10 @@ class _Table:
 
         w = d.sympat + 3 * s
         s2 = (self.data[w + 2] << 4) | (self.data[w + 1] >> 4)
-        if s2 == 0x0fff:
+        if s2 == 0x0FFF:
             d.symlen[s] = 0
         else:
-            s1 = ((self.data[w + 1] & 0xf) << 8) | self.data[w]
+            s1 = ((self.data[w + 1] & 0xF) << 8) | self.data[w]
             if not tmp[s1]:
                 self.calc_symlen(d, s1, tmp)
             if not tmp[s2]:
@@ -989,12 +1005,12 @@ class _Table:
                 ptr += 4
 
             # Cut off at 64bit.
-            code &= 0xffffffffffffffff
+            code &= 0xFFFFFFFFFFFFFFFF
 
         sympat = d.sympat
         while d.symlen[symlen_idx + sym]:
             w = sympat + 3 * sym
-            s1 = ((self.data[w + 1] & 0xf) << 8) | self.data[w]
+            s1 = ((self.data[w + 1] & 0xF) << 8) | self.data[w]
             if litidx < d.symlen[symlen_idx + s1] + 1:
                 sym = s1
             else:
@@ -1003,7 +1019,7 @@ class _Table:
 
         w = sympat + 3 * sym
         if isinstance(self, _DtzTable):
-            return ((self.data[w + 1] & 0x0f) << 8) | self.data[w]
+            return ((self.data[w + 1] & 0x0F) << 8) | self.data[w]
         else:
             return self.data[w]
 
@@ -1090,11 +1106,11 @@ class _WdlTable(_Table):
                     self.precomp[1].sizetable = data_ptr
                     data_ptr += self.size[4]
 
-                data_ptr = (data_ptr + 0x3f) & ~0x3f
+                data_ptr = (data_ptr + 0x3F) & ~0x3F
                 self.precomp[0].data = data_ptr
                 data_ptr += self.size[2]
                 if split:
-                    data_ptr = (data_ptr + 0x3f) & ~0x3f
+                    data_ptr = (data_ptr + 0x3F) & ~0x3F
                     self.precomp[1].data = data_ptr
 
                 self.key = _recalc_key(self.pieces[0])
@@ -1128,11 +1144,11 @@ class _WdlTable(_Table):
                         data_ptr += self.size[6 * f + 4]
 
                 for f in range(files):
-                    data_ptr = (data_ptr + 0x3f) & ~0x3f
+                    data_ptr = (data_ptr + 0x3F) & ~0x3F
                     self.files[f].precomp[0].data = data_ptr
                     data_ptr += self.size[6 * f + 2]
                     if split:
-                        data_ptr = (data_ptr + 0x3f) & ~0x3f
+                        data_ptr = (data_ptr + 0x3F) & ~0x3F
                         self.files[f].precomp[1].data = data_ptr
                         data_ptr += self.size[6 * f + 5]
 
@@ -1142,16 +1158,16 @@ class _WdlTable(_Table):
         assert self.data
 
         j = 1 + int(self.pawns[1] > 0)
-        order = self.data[p_data] & 0x0f
-        order2 = self.data[p_data + 1] & 0x0f if self.pawns[1] else 0x0f
-        self.files[f].pieces[0] = [self.data[p_data + i + j] & 0x0f for i in range(self.num)]
+        order = self.data[p_data] & 0x0F
+        order2 = self.data[p_data + 1] & 0x0F if self.pawns[1] else 0x0F
+        self.files[f].pieces[0] = [self.data[p_data + i + j] & 0x0F for i in range(self.num)]
         self.files[f].norm[0] = [0 for _ in range(self.num)]
         self.set_norm_pawn(self.files[f].norm[0], self.files[f].pieces[0])
         self.files[f].factor[0] = [0 for _ in range(TBPIECES)]
         self.tb_size[p_tb_size] = self.calc_factors_pawn(self.files[f].factor[0], order, order2, self.files[f].norm[0], f)
 
         order = self.data[p_data] >> 4
-        order2 = self.data[p_data + 1] >> 4 if self.pawns[1] else 0x0f
+        order2 = self.data[p_data + 1] >> 4 if self.pawns[1] else 0x0F
         self.files[f].pieces[1] = [self.data[p_data + i + j] >> 4 for i in range(self.num)]
         self.files[f].norm[1] = [0 for _ in range(self.num)]
         self.set_norm_pawn(self.files[f].norm[1], self.files[f].pieces[1])
@@ -1161,8 +1177,8 @@ class _WdlTable(_Table):
     def setup_pieces_piece(self, p_data: int) -> None:
         assert self.data
 
-        self.pieces[0] = [self.data[p_data + i + 1] & 0x0f for i in range(self.num)]
-        order = self.data[p_data] & 0x0f
+        self.pieces[0] = [self.data[p_data + i + 1] & 0x0F for i in range(self.num)]
+        order = self.data[p_data] & 0x0F
         self.set_norm_piece(self.norm[0], self.pieces[0])
         self.tb_size[0] = self.calc_factors_piece(self.factor[0], order, self.norm[0])
 
@@ -1243,7 +1259,6 @@ class _WdlTable(_Table):
 
 
 class _DtzTable(_Table):
-
     def init_table_dtz(self) -> None:
         with self.write_lock:
             self.init_mmap()
@@ -1292,7 +1307,7 @@ class _DtzTable(_Table):
                 self.precomp.sizetable = p_data
                 p_data += self.size[1]
 
-                p_data = (p_data + 0x3f) & ~0x3f
+                p_data = (p_data + 0x3F) & ~0x3F
                 self.precomp.data = p_data
                 p_data += self.size[2]
 
@@ -1336,7 +1351,7 @@ class _DtzTable(_Table):
                     p_data += self.size[3 * f + 1]
 
                 for f in range(files):
-                    p_data = (p_data + 0x3f) & ~0x3f
+                    p_data = (p_data + 0x3F) & ~0x3F
                     self.files[f].precomp.data = p_data
                     p_data += self.size[3 * f + 2]
 
@@ -1444,8 +1459,8 @@ class _DtzTable(_Table):
     def setup_pieces_piece_dtz(self, p_data: int, p_tb_size: int) -> None:
         assert self.data
 
-        self.pieces = [self.data[p_data + i + 1] & 0x0f for i in range(self.num)]
-        order = self.data[p_data] & 0x0f
+        self.pieces = [self.data[p_data + i + 1] & 0x0F for i in range(self.num)]
+        order = self.data[p_data] & 0x0F
         self.set_norm_piece(self.norm, self.pieces)
         self.tb_size[p_tb_size] = self.calc_factors_piece(self.factor, order, self.norm)
 
@@ -1453,9 +1468,9 @@ class _DtzTable(_Table):
         assert self.data
 
         j = 1 + int(self.pawns[1] > 0)
-        order = self.data[p_data] & 0x0f
-        order2 = self.data[p_data + 1] & 0x0f if self.pawns[1] else 0x0f
-        self.files[f].pieces = [self.data[p_data + i + j] & 0x0f for i in range(self.num)]
+        order = self.data[p_data] & 0x0F
+        order2 = self.data[p_data + 1] & 0x0F if self.pawns[1] else 0x0F
+        self.files[f].pieces = [self.data[p_data + i + j] & 0x0F for i in range(self.num)]
 
         self.files[f].norm = [0 for _ in range(self.num)]
         self.set_norm_pawn(self.files[f].norm, self.files[f].pieces)
@@ -1468,6 +1483,7 @@ class Tablebase:
     """
     Manages a collection of tablebase files for probing.
     """
+
     def __init__(self, *, max_fds: int | None = 128, VariantBoard: type[chess.Board] = chess.Board) -> None:
         self._variant = VariantBoard
 
@@ -1774,7 +1790,7 @@ class Tablebase:
             return _dtz_before_zeroing(wdl) + (dtz if wdl > 0 else -dtz)
 
         if wdl > 0:
-            best = 0xffff
+            best = 0xFFFF
 
             for move in board.generate_legal_moves(~board.pawns, ~board.occupied):
                 board.push(move)
@@ -1952,8 +1968,9 @@ class Tablebase:
         self.close()
 
 
-def open_tablebase(directory: _StrPath, *, load_wdl: bool = True, load_dtz: bool = True, max_fds: int | None = 128,
-                   VariantBoard: type[chess.Board] = chess.Board) -> Tablebase:
+def open_tablebase(
+    directory: _StrPath, *, load_wdl: bool = True, load_dtz: bool = True, max_fds: int | None = 128, VariantBoard: type[chess.Board] = chess.Board
+) -> Tablebase:
     """
     Opens a collection of tables for probing. See
     :class:`~chess.syzygy.Tablebase`.

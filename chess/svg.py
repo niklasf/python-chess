@@ -81,11 +81,14 @@ class SvgWrapper(str):
 
 
 def _svg(viewbox: int, size: int | None) -> ET.Element:
-    svg = ET.Element("svg", {
-        "xmlns": "http://www.w3.org/2000/svg",
-        "xmlns:xlink": "http://www.w3.org/1999/xlink",
-        "viewBox": f"0 0 {viewbox:d} {viewbox:d}",
-    })
+    svg = ET.Element(
+        "svg",
+        {
+            "xmlns": "http://www.w3.org/2000/svg",
+            "xmlns:xlink": "http://www.w3.org/1999/xlink",
+            "viewBox": f"0 0 {viewbox:d} {viewbox:d}",
+        },
+    )
 
     if size is not None:
         svg.set("width", str(size))
@@ -106,9 +109,9 @@ def _color(color: str) -> tuple[str, float]:
     if color.startswith("#"):
         try:
             if len(color) == 5:
-                return color[:4], int(color[4], 16) / 0xf
+                return color[:4], int(color[4], 16) / 0xF
             elif len(color) == 9:
-                return color[:7], int(color[7:], 16) / 0xff
+                return color[:7], int(color[7:], 16) / 0xFF
         except ValueError:
             pass  # Ignore invalid hex value
     return color, 1.0
@@ -122,22 +125,30 @@ def _coord(text: str, x: int, y: int, width: int, height: int, horizontal: bool,
     else:
         y += int(height - scale * height) // 2
 
-    t = ET.Element("g", _attrs({
-        "transform": f"translate({x}, {y}) scale({scale}, {scale})",
-        "fill": color,
-        "stroke": color,
-        "opacity": opacity if opacity < 1.0 else None,
-    }))
+    t = ET.Element(
+        "g",
+        _attrs(
+            {
+                "transform": f"translate({x}, {y}) scale({scale}, {scale})",
+                "fill": color,
+                "stroke": color,
+                "opacity": opacity if opacity < 1.0 else None,
+            }
+        ),
+    )
     t.append(ET.fromstring(COORDS[text]))
     return t
 
 
 def _inside_coord(text: str, x: float, y: float, *, color: str) -> ET.Element:
-    t = ET.Element("g", {
-        "transform": f"translate({x:g}, {y:g}) scale(0.5, 0.5)",
-        "fill": color,
-        "stroke": color,
-    })
+    t = ET.Element(
+        "g",
+        {
+            "transform": f"translate({x:g}, {y:g}) scale(0.5, 0.5)",
+            "fill": color,
+            "stroke": color,
+        },
+    )
     t.append(ET.fromstring(COORDS[text]))
     return t
 
@@ -159,18 +170,21 @@ def piece(piece: chess.Piece, size: int | None = None) -> str:
     return SvgWrapper(ET.tostring(svg).decode("utf-8"))
 
 
-def board(board: chess.BaseBoard | None = None, *,
-          orientation: Color = chess.WHITE,
-          lastmove: chess.Move | None = None,
-          check: Square | None = None,
-          arrows: Iterable[Arrow | tuple[Square, Square]] = [],
-          fill: dict[Square, str] = {},
-          squares: IntoSquareSet | None = None,
-          size: int | None = None,
-          coordinates: bool | Literal["inside", "outside"] = True,
-          colors: dict[str, str] = {},
-          borders: bool = False,
-          style: str | None = None) -> str:
+def board(
+    board: chess.BaseBoard | None = None,
+    *,
+    orientation: Color = chess.WHITE,
+    lastmove: chess.Move | None = None,
+    check: Square | None = None,
+    arrows: Iterable[Arrow | tuple[Square, Square]] = [],
+    fill: dict[Square, str] = {},
+    squares: IntoSquareSet | None = None,
+    size: int | None = None,
+    coordinates: bool | Literal["inside", "outside"] = True,
+    colors: dict[str, str] = {},
+    borders: bool = False,
+    style: str | None = None,
+) -> str:
     """
     Renders a board with pieces and/or selected squares as an SVG image.
 
@@ -260,42 +274,60 @@ def board(board: chess.BaseBoard | None = None, *,
 
     if outer_border:
         outer_border_color, outer_border_opacity = _select_color(colors, "outer border")
-        ET.SubElement(svg, "rect", _attrs({
-            "x": outer_border / 2,
-            "y": outer_border / 2,
-            "width": full_size - outer_border,
-            "height": full_size - outer_border,
-            "fill": "none",
-            "stroke": outer_border_color,
-            "stroke-width": outer_border,
-            "opacity": outer_border_opacity if outer_border_opacity < 1.0 else None,
-        }))
+        ET.SubElement(
+            svg,
+            "rect",
+            _attrs(
+                {
+                    "x": outer_border / 2,
+                    "y": outer_border / 2,
+                    "width": full_size - outer_border,
+                    "height": full_size - outer_border,
+                    "fill": "none",
+                    "stroke": outer_border_color,
+                    "stroke-width": outer_border,
+                    "opacity": outer_border_opacity if outer_border_opacity < 1.0 else None,
+                }
+            ),
+        )
 
     if margin:
         margin_color, margin_opacity = _select_color(colors, "margin")
-        ET.SubElement(svg, "rect", _attrs({
-            "x": outer_border + margin / 2,
-            "y": outer_border + margin / 2,
-            "width": full_size - 2 * outer_border - margin,
-            "height": full_size - 2 * outer_border - margin,
-            "fill": "none",
-            "stroke": margin_color,
-            "stroke-width": margin,
-            "opacity": margin_opacity if margin_opacity < 1.0 else None,
-        }))
+        ET.SubElement(
+            svg,
+            "rect",
+            _attrs(
+                {
+                    "x": outer_border + margin / 2,
+                    "y": outer_border + margin / 2,
+                    "width": full_size - 2 * outer_border - margin,
+                    "height": full_size - 2 * outer_border - margin,
+                    "fill": "none",
+                    "stroke": margin_color,
+                    "stroke-width": margin,
+                    "opacity": margin_opacity if margin_opacity < 1.0 else None,
+                }
+            ),
+        )
 
     if inner_border:
         inner_border_color, inner_border_opacity = _select_color(colors, "inner border")
-        ET.SubElement(svg, "rect", _attrs({
-            "x": outer_border + margin + inner_border / 2,
-            "y": outer_border + margin + inner_border / 2,
-            "width": full_size - 2 * outer_border - 2 * margin - inner_border,
-            "height": full_size - 2 * outer_border - 2 * margin - inner_border,
-            "fill": "none",
-            "stroke": inner_border_color,
-            "stroke-width": inner_border,
-            "opacity": inner_border_opacity if inner_border_opacity < 1.0 else None,
-        }))
+        ET.SubElement(
+            svg,
+            "rect",
+            _attrs(
+                {
+                    "x": outer_border + margin + inner_border / 2,
+                    "y": outer_border + margin + inner_border / 2,
+                    "width": full_size - 2 * outer_border - 2 * margin - inner_border,
+                    "height": full_size - 2 * outer_border - 2 * margin - inner_border,
+                    "fill": "none",
+                    "stroke": inner_border_color,
+                    "stroke-width": inner_border,
+                    "opacity": inner_border_opacity if inner_border_opacity < 1.0 else None,
+                }
+            ),
+        )
 
     # Render coordinates.
     if outside_coordinates:
@@ -325,31 +357,43 @@ def board(board: chess.BaseBoard | None = None, *,
 
         cls.append(chess.SQUARE_NAMES[square])
 
-        ET.SubElement(svg, "rect", _attrs({
-            "x": x,
-            "y": y,
-            "width": SQUARE_SIZE,
-            "height": SQUARE_SIZE,
-            "class": " ".join(cls),
-            "stroke": "none",
-            "fill": square_color,
-            "opacity": square_opacity if square_opacity < 1.0 else None,
-        }))
+        ET.SubElement(
+            svg,
+            "rect",
+            _attrs(
+                {
+                    "x": x,
+                    "y": y,
+                    "width": SQUARE_SIZE,
+                    "height": SQUARE_SIZE,
+                    "class": " ".join(cls),
+                    "stroke": "none",
+                    "fill": square_color,
+                    "opacity": square_opacity if square_opacity < 1.0 else None,
+                }
+            ),
+        )
 
         try:
             fill_color, fill_opacity = _color(fill[square])
         except KeyError:
             pass
         else:
-            ET.SubElement(svg, "rect", _attrs({
-                "x": x,
-                "y": y,
-                "width": SQUARE_SIZE,
-                "height": SQUARE_SIZE,
-                "stroke": "none",
-                "fill": fill_color,
-                "opacity": fill_opacity if fill_opacity < 1.0 else None,
-            }))
+            ET.SubElement(
+                svg,
+                "rect",
+                _attrs(
+                    {
+                        "x": x,
+                        "y": y,
+                        "width": SQUARE_SIZE,
+                        "height": SQUARE_SIZE,
+                        "stroke": "none",
+                        "fill": fill_color,
+                        "opacity": fill_opacity if fill_opacity < 1.0 else None,
+                    }
+                ),
+            )
 
     # Render inside coordinates, using the color of light squares on dark
     # squares and vice versa.
@@ -381,14 +425,20 @@ def board(board: chess.BaseBoard | None = None, *,
         x = (file_index if orientation else 7 - file_index) * SQUARE_SIZE + board_offset
         y = (7 - rank_index if orientation else rank_index) * SQUARE_SIZE + board_offset
 
-        ET.SubElement(svg, "rect", _attrs({
-            "x": x,
-            "y": y,
-            "width": SQUARE_SIZE,
-            "height": SQUARE_SIZE,
-            "class": "check",
-            "fill": "url(#check_gradient)",
-        }))
+        ET.SubElement(
+            svg,
+            "rect",
+            _attrs(
+                {
+                    "x": x,
+                    "y": y,
+                    "width": SQUARE_SIZE,
+                    "height": SQUARE_SIZE,
+                    "class": "check",
+                    "fill": "url(#check_gradient)",
+                }
+            ),
+        )
 
     # Render pieces and selected squares.
     for square, bb in enumerate(chess.BB_SQUARES):
@@ -402,20 +452,30 @@ def board(board: chess.BaseBoard | None = None, *,
             piece = board.piece_at(square)
             if piece:
                 href = f"#{chess.COLOR_NAMES[piece.color]}-{chess.PIECE_NAMES[piece.piece_type]}"
-                ET.SubElement(svg, "use", {
-                    "href": href,
-                    "xlink:href": href,
-                    "transform": f"translate({x:d}, {y:d})",
-                })
+                ET.SubElement(
+                    svg,
+                    "use",
+                    {
+                        "href": href,
+                        "xlink:href": href,
+                        "transform": f"translate({x:d}, {y:d})",
+                    },
+                )
 
         # Render selected squares.
         if square in squares:
-            ET.SubElement(svg, "use", _attrs({
-                "href": "#xx",
-                "xlink:href": "#xx",
-                "x": x,
-                "y": y,
-            }))
+            ET.SubElement(
+                svg,
+                "use",
+                _attrs(
+                    {
+                        "href": "#xx",
+                        "xlink:href": "#xx",
+                        "x": x,
+                        "y": y,
+                    }
+                ),
+            )
 
     # Render arrows.
     for arrow in arrows:
@@ -441,16 +501,22 @@ def board(board: chess.BaseBoard | None = None, *,
         yhead = board_offset + (7.5 - head_rank if orientation else head_rank + 0.5) * SQUARE_SIZE
 
         if (head_file, head_rank) == (tail_file, tail_rank):
-            ET.SubElement(svg, "circle", _attrs({
-                "cx": xhead,
-                "cy": yhead,
-                "r": SQUARE_SIZE * 0.9 / 2,
-                "stroke-width": SQUARE_SIZE * 0.1,
-                "stroke": color,
-                "opacity": opacity if opacity < 1.0 else None,
-                "fill": "none",
-                "class": "circle",
-            }))
+            ET.SubElement(
+                svg,
+                "circle",
+                _attrs(
+                    {
+                        "cx": xhead,
+                        "cy": yhead,
+                        "r": SQUARE_SIZE * 0.9 / 2,
+                        "stroke-width": SQUARE_SIZE * 0.1,
+                        "stroke": color,
+                        "opacity": opacity if opacity < 1.0 else None,
+                        "fill": "none",
+                        "class": "circle",
+                    }
+                ),
+            )
         else:
             marker_size = 0.75 * SQUARE_SIZE
             marker_margin = 0.1 * SQUARE_SIZE
@@ -464,29 +530,41 @@ def board(board: chess.BaseBoard | None = None, *,
             xtip = xhead - dx * marker_margin / hypot
             ytip = yhead - dy * marker_margin / hypot
 
-            ET.SubElement(svg, "line", _attrs({
-                "x1": xtail,
-                "y1": ytail,
-                "x2": shaft_x,
-                "y2": shaft_y,
-                "stroke": color,
-                "opacity": opacity if opacity < 1.0 else None,
-                "stroke-width": SQUARE_SIZE * 0.2,
-                "stroke-linecap": "butt",
-                "class": "arrow",
-            }))
+            ET.SubElement(
+                svg,
+                "line",
+                _attrs(
+                    {
+                        "x1": xtail,
+                        "y1": ytail,
+                        "x2": shaft_x,
+                        "y2": shaft_y,
+                        "stroke": color,
+                        "opacity": opacity if opacity < 1.0 else None,
+                        "stroke-width": SQUARE_SIZE * 0.2,
+                        "stroke-linecap": "butt",
+                        "class": "arrow",
+                    }
+                ),
+            )
 
-            marker = [(xtip, ytip),
-                      (shaft_x + dy * 0.5 * marker_size / hypot,
-                       shaft_y - dx * 0.5 * marker_size / hypot),
-                      (shaft_x - dy * 0.5 * marker_size / hypot,
-                       shaft_y + dx * 0.5 * marker_size / hypot)]
+            marker = [
+                (xtip, ytip),
+                (shaft_x + dy * 0.5 * marker_size / hypot, shaft_y - dx * 0.5 * marker_size / hypot),
+                (shaft_x - dy * 0.5 * marker_size / hypot, shaft_y + dx * 0.5 * marker_size / hypot),
+            ]
 
-            ET.SubElement(svg, "polygon", _attrs({
-                "points": " ".join(f"{x},{y}" for x, y in marker),
-                "fill": color,
-                "opacity": opacity if opacity < 1.0 else None,
-                "class": "arrow",
-            }))
+            ET.SubElement(
+                svg,
+                "polygon",
+                _attrs(
+                    {
+                        "points": " ".join(f"{x},{y}" for x, y in marker),
+                        "fill": color,
+                        "opacity": opacity if opacity < 1.0 else None,
+                        "class": "arrow",
+                    }
+                ),
+            )
 
     return SvgWrapper(ET.tostring(svg).decode("utf-8"))

@@ -72,6 +72,7 @@ jobs:
         with:
           python-version: "3.15"
       - run: uv run --no-dev --group lint ruff check --output-format github .
+      - run: uv run --no-dev --group lint ruff format --diff .
   fuzz:
     runs-on: ubuntu-latest
     steps:

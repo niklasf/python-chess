@@ -40,12 +40,13 @@ def catchAndSkip(signature, message=None):
                 return f(self)
             except signature as err:
                 raise unittest.SkipTest(message or err)
+
         return _wrapper
+
     return _decorator
 
 
 class SquareTestCase(unittest.TestCase):
-
     def test_square(self):
         for square in chess.SQUARES:
             file_index = chess.square_file(square)
@@ -195,7 +196,6 @@ class SquareTestCase(unittest.TestCase):
 
 
 class MoveTestCase(unittest.TestCase):
-
     def test_equality(self):
         a = chess.Move(chess.A1, chess.A2)
         b = chess.Move(chess.A1, chess.A2)
@@ -267,7 +267,6 @@ class MoveTestCase(unittest.TestCase):
 
 
 class PieceTestCase(unittest.TestCase):
-
     def test_equality(self):
         a = chess.Piece(chess.BISHOP, chess.WHITE)
         b = chess.Piece(chess.KING, chess.BLACK)
@@ -310,14 +309,13 @@ class PieceTestCase(unittest.TestCase):
         self.assertEqual(str(black_queen), "q")
 
     def test_hash(self):
-        pieces = {chess.Piece.from_symbol(symbol) for symbol in  "pnbrqkPNBRQK"}
+        pieces = {chess.Piece.from_symbol(symbol) for symbol in "pnbrqkPNBRQK"}
         self.assertEqual(len(pieces), 12)
         hashes = {hash(piece) for piece in pieces}
         self.assertEqual(hashes, set(range(12)))
 
 
 class BoardTestCase(unittest.TestCase):
-
     def test_default_position(self):
         board = chess.Board()
         self.assertEqual(board.piece_at(chess.B1), chess.Piece.from_symbol("N"))
@@ -927,38 +925,28 @@ class BoardTestCase(unittest.TestCase):
 
     def test_variation_san(self):
         board = chess.Board()
-        self.assertEqual('1. e4 e5 2. Nf3',
-                         board.variation_san([chess.Move.from_uci(m) for m in
-                                              ['e2e4', 'e7e5', 'g1f3']]))
-        self.assertEqual('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6',
-                         board.variation_san([chess.Move.from_uci(m) for m in
-                                              ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6']]))
+        self.assertEqual("1. e4 e5 2. Nf3", board.variation_san([chess.Move.from_uci(m) for m in ["e2e4", "e7e5", "g1f3"]]))
+        self.assertEqual(
+            "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6", board.variation_san([chess.Move.from_uci(m) for m in ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6"]])
+        )
 
         fen = "rn1qr1k1/1p2bppp/p3p3/3pP3/P2P1B2/2RB1Q1P/1P3PP1/R5K1 w - - 0 19"
         board = chess.Board(fen)
-        variation = ['d3h7', 'g8h7', 'f3h5', 'h7g8', 'c3g3', 'e7f8', 'f4g5',
-                     'e8e7', 'g5f6', 'b8d7', 'h5h6', 'd7f6', 'e5f6', 'g7g6',
-                     'f6e7', 'f8e7']
+        variation = ["d3h7", "g8h7", "f3h5", "h7g8", "c3g3", "e7f8", "f4g5", "e8e7", "g5f6", "b8d7", "h5h6", "d7f6", "e5f6", "g7g6", "f6e7", "f8e7"]
         var_w = board.variation_san([chess.Move.from_uci(m) for m in variation])
-        self.assertEqual(("19. Bxh7+ Kxh7 20. Qh5+ Kg8 21. Rg3 Bf8 22. Bg5 Re7 "
-                          "23. Bf6 Nd7 24. Qh6 Nxf6 25. exf6 g6 26. fxe7 Bxe7"),
-                         var_w)
+        self.assertEqual(("19. Bxh7+ Kxh7 20. Qh5+ Kg8 21. Rg3 Bf8 22. Bg5 Re7 23. Bf6 Nd7 24. Qh6 Nxf6 25. exf6 g6 26. fxe7 Bxe7"), var_w)
         self.assertEqual(fen, board.fen(), msg="Board unchanged by variation_san")
         board.push(chess.Move.from_uci(variation.pop(0)))
         var_b = board.variation_san([chess.Move.from_uci(m) for m in variation])
-        self.assertEqual(("19... Kxh7 20. Qh5+ Kg8 21. Rg3 Bf8 22. Bg5 Re7 "
-                          "23. Bf6 Nd7 24. Qh6 Nxf6 25. exf6 g6 26. fxe7 Bxe7"),
-                         var_b)
+        self.assertEqual(("19... Kxh7 20. Qh5+ Kg8 21. Rg3 Bf8 22. Bg5 Re7 23. Bf6 Nd7 24. Qh6 Nxf6 25. exf6 g6 26. fxe7 Bxe7"), var_b)
 
-        illegal_variation = ['d3h7', 'g8h7', 'f3h6', 'h7g8']
+        illegal_variation = ["d3h7", "g8h7", "f3h6", "h7g8"]
         board = chess.Board(fen)
         with self.assertRaises(chess.IllegalMoveError) as err:
             board.variation_san([chess.Move.from_uci(m) for m in illegal_variation])
         message = str(err.exception)
-        self.assertIn('illegal move', message.lower(),
-                      msg=f"Error [{message}] mentions illegal move")
-        self.assertIn('f3h6', message,
-                      msg=f"Illegal move f3h6 appears in message [{message}]")
+        self.assertIn("illegal move", message.lower(), msg=f"Error [{message}] mentions illegal move")
+        self.assertIn("f3h6", message, msg=f"Illegal move f3h6 appears in message [{message}]")
 
     def test_move_stack_usage(self):
         board = chess.Board()
@@ -1008,31 +996,31 @@ class BoardTestCase(unittest.TestCase):
 
         board = chess.Board()
         self.assertEqual(board.fen(), "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
-        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x463b96181691fc9c)
+        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x463B96181691FC9C)
 
         board.push_san("e4")
         self.assertEqual(board.fen(), "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")
-        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x823c9b50fd114196)
+        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x823C9B50FD114196)
 
         board.push_san("d5")
         self.assertEqual(board.fen(), "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
-        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x0756b94461c50fb0)
+        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x0756B94461C50FB0)
 
         board.push_san("e5")
         self.assertEqual(board.fen(), "rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2")
-        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x662fafb965db29d4)
+        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x662FAFB965DB29D4)
 
         board.push_san("f5")
         self.assertEqual(board.fen(), "rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3")
-        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x22a48b5a8e47ff78)
+        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x22A48B5A8E47FF78)
 
         board.push_san("Ke2")
         self.assertEqual(board.fen(), "rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPPKPPP/RNBQ1BNR b kq - 1 3")
-        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x652a607ca3f242c1)
+        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x652A607CA3F242C1)
 
         board.push_san("Kf7")
         self.assertEqual(board.fen(), "rnbq1bnr/ppp1pkpp/8/3pPp2/8/8/PPPPKPPP/RNBQ1BNR w - - 2 4")
-        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x00fdd303c946bdd9)
+        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x00FDD303C946BDD9)
 
         board = chess.Board()
         board.push_san("a4")
@@ -1041,12 +1029,12 @@ class BoardTestCase(unittest.TestCase):
         board.push_san("b4")
         board.push_san("c4")
         self.assertEqual(board.fen(), "rnbqkbnr/p1pppppp/8/8/PpP4P/8/1P1PPPP1/RNBQKBNR b KQkq c3 0 3")
-        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x3c8123ea7b067637)
+        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x3C8123EA7B067637)
 
         board.push_san("bxc3")
         board.push_san("Ra3")
         self.assertEqual(board.fen(), "rnbqkbnr/p1pppppp/8/8/P6P/R1p5/1P1PPPP1/1NBQKBNR b Kkq - 1 4")
-        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x5c3f9b829b279560)
+        self.assertEqual(chess.polyglot.zobrist_hash(board), 0x5C3F9B829B279560)
 
     def test_castling_move_generation_bug(self):
         # Specific test position right after castling.
@@ -1251,9 +1239,10 @@ class BoardTestCase(unittest.TestCase):
         # Create an EPD with a move and a string.
         board = chess.Board("1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - 0 1")
         epd = board.epd({"bm": chess.Move(chess.D6, chess.D1), "id": "BK.01"})
-        self.assertIn(epd, [
-            "1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - bm Qd1+; id \"BK.01\";",
-            "1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - id \"BK.01\"; bm Qd1+;"])
+        self.assertIn(
+            epd,
+            ['1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - bm Qd1+; id "BK.01";', '1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - id "BK.01"; bm Qd1+;'],
+        )
 
         # Create an EPD with a noop.
         board = chess.Board("4k3/8/8/8/8/8/8/4K3 w - - 0 1")
@@ -1264,24 +1253,32 @@ class BoardTestCase(unittest.TestCase):
 
         # Create an EPD with a variation.
         board = chess.Board("k7/8/8/8/8/8/4PPPP/4K1NR w K - 0 1")
-        epd = board.epd({"pv": [
-            chess.Move.from_uci("g1f3"),  # Nf3
-            chess.Move.from_uci("a8a7"),  # Ka7
-            chess.Move.from_uci("e1h1"),  # O-O
-        ]})
+        epd = board.epd(
+            {
+                "pv": [
+                    chess.Move.from_uci("g1f3"),  # Nf3
+                    chess.Move.from_uci("a8a7"),  # Ka7
+                    chess.Move.from_uci("e1h1"),  # O-O
+                ]
+            }
+        )
         self.assertEqual(epd, "k7/8/8/8/8/8/4PPPP/4K1NR w K - pv Nf3 Ka7 O-O;")
 
         # Create an EPD with a set of moves.
         board = chess.Board("8/8/8/4k3/8/1K6/8/8 b - - 0 1")
-        epd = board.epd({"bm": [
-            chess.Move.from_uci("e5e6"),  # Ke6
-            chess.Move.from_uci("e5e4"),  # Ke4
-        ]})
+        epd = board.epd(
+            {
+                "bm": [
+                    chess.Move.from_uci("e5e6"),  # Ke6
+                    chess.Move.from_uci("e5e4"),  # Ke4
+                ]
+            }
+        )
         self.assertEqual(epd, "8/8/8/4k3/8/1K6/8/8 b - - bm Ke4 Ke6;")
 
         # Test loading an EPD.
         board = chess.Board()
-        operations = board.set_epd("r2qnrnk/p2b2b1/1p1p2pp/2pPpp2/1PP1P3/PRNBB3/3QNPPP/5RK1 w - - bm f4; id \"BK.24\";")
+        operations = board.set_epd('r2qnrnk/p2b2b1/1p1p2pp/2pPpp2/1PP1P3/PRNBB3/3QNPPP/5RK1 w - - bm f4; id "BK.24";')
         self.assertEqual(board.fen(), "r2qnrnk/p2b2b1/1p1p2pp/2pPpp2/1PP1P3/PRNBB3/3QNPPP/5RK1 w - - 0 1")
         self.assertIn(chess.Move(chess.F2, chess.F4), operations["bm"])
         self.assertEqual(operations["id"], "BK.24")
@@ -1316,36 +1313,38 @@ class BoardTestCase(unittest.TestCase):
 
         # Test EPD with semicolon.
         board = chess.Board()
-        operations = board.set_epd("r2qk2r/ppp1b1pp/2n1p3/3pP1n1/3P2b1/2PB1NN1/PP4PP/R1BQK2R w KQkq - bm Nxg5; c0 \"ERET.095; Queen sacrifice\";")
+        operations = board.set_epd('r2qk2r/ppp1b1pp/2n1p3/3pP1n1/3P2b1/2PB1NN1/PP4PP/R1BQK2R w KQkq - bm Nxg5; c0 "ERET.095; Queen sacrifice";')
         self.assertEqual(operations["bm"], [chess.Move.from_uci("f3g5")])
         self.assertEqual(operations["c0"], "ERET.095; Queen sacrifice")
 
         # Test EPD with string escaping.
         board = chess.Board()
         operations = board.set_epd(r"""4k3/8/8/8/8/8/8/4K3 w - - a "foo\"bar";; ; b "foo\\\\";""")
-        self.assertEqual(operations["a"], "foo\"bar")
+        self.assertEqual(operations["a"], 'foo"bar')
         self.assertEqual(operations["b"], "foo\\\\")
 
         # Test EPD with unmatched trailing quotes.
         board = chess.Board()
-        operations = board.set_epd("1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - bm Qd1+; id \"")
+        operations = board.set_epd('1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - bm Qd1+; id "')
         self.assertEqual(operations["bm"], [chess.Move.from_uci("d6d1")])
         self.assertEqual(operations["id"], "")
-        self.assertEqual(board.epd(operations), "1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - bm Qd1+; id \"\";")
+        self.assertEqual(board.epd(operations), '1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - bm Qd1+; id "";')
 
         # Test opcodes that are also names of formatting options.
         board = chess.Board("4k3/8/8/8/8/8/8/4K3 w - - 0 1")
-        self.assertEqual(board.epd({"shredder": None, "promoted": "x"}, shredder=True), "4k3/8/8/8/8/8/8/4K3 w - - shredder; promoted \"x\";")
-        board, operations = chess.Board.from_epd("4k3/8/8/8/8/8/8/4K3 w - - en_passant \"x\";")
+        self.assertEqual(board.epd({"shredder": None, "promoted": "x"}, shredder=True), '4k3/8/8/8/8/8/8/4K3 w - - shredder; promoted "x";')
+        board, operations = chess.Board.from_epd('4k3/8/8/8/8/8/8/4K3 w - - en_passant "x";')
         self.assertEqual(operations, {"en_passant": "x"})
-        self.assertEqual(board.epd(operations), "4k3/8/8/8/8/8/8/4K3 w - - en_passant \"x\";")
+        self.assertEqual(board.epd(operations), '4k3/8/8/8/8/8/8/4K3 w - - en_passant "x";')
 
         # Test null moves.
         board = chess.Board("4k3/8/8/8/8/8/8/4K3 w - - 0 1")
         epd = board.epd({"bm": [chess.Move.null()], "pv": [chess.Move.null(), chess.Move.from_uci("e8d8")], "sm": chess.Move.null(), "n": -1})
         self.assertEqual(epd, "4k3/8/8/8/8/8/8/4K3 w - - bm --; pv -- Kd8; sm --; n -1;")
-        self.assertEqual(chess.Board.from_epd(epd), (board, {
-            "bm": [chess.Move.null()], "pv": [chess.Move.null(), chess.Move.from_uci("e8d8")], "sm": chess.Move.null(), "n": -1}))
+        self.assertEqual(
+            chess.Board.from_epd(epd),
+            (board, {"bm": [chess.Move.null()], "pv": [chess.Move.null(), chess.Move.from_uci("e8d8")], "sm": chess.Move.null(), "n": -1}),
+        )
 
         # Test invalid opcode without operand.
         with self.assertRaises(ValueError):
@@ -1682,7 +1681,9 @@ class BoardTestCase(unittest.TestCase):
     def test_string_conversion(self):
         board = chess.Board("7k/1p1qn1b1/pB1p1n2/3Pp3/4Pp1p/2QN1B2/PP4PP/6K1 w - - 0 28")
 
-        self.assertEqual(str(board), textwrap.dedent("""\
+        self.assertEqual(
+            str(board),
+            textwrap.dedent("""\
             . . . . . . . k
             . p . q n . b .
             p B . p . n . .
@@ -1690,9 +1691,12 @@ class BoardTestCase(unittest.TestCase):
             . . . . P p . p
             . . Q N . B . .
             P P . . . . P P
-            . . . . . . K ."""))
+            . . . . . . K ."""),
+        )
 
-        self.assertEqual(board.unicode(empty_square="·"), textwrap.dedent("""\
+        self.assertEqual(
+            board.unicode(empty_square="·"),
+            textwrap.dedent("""\
             · · · · · · · ♚
             · ♟ · ♛ ♞ · ♝ ·
             ♟ ♗ · ♟ · ♞ · ·
@@ -1700,9 +1704,12 @@ class BoardTestCase(unittest.TestCase):
             · · · · ♙ ♟ · ♟
             · · ♕ ♘ · ♗ · ·
             ♙ ♙ · · · · ♙ ♙
-            · · · · · · ♔ ·"""))
+            · · · · · · ♔ ·"""),
+        )
 
-        self.assertEqual(board.unicode(invert_color=True, borders=True, empty_square="·"), textwrap.dedent("""\
+        self.assertEqual(
+            board.unicode(invert_color=True, borders=True, empty_square="·"),
+            textwrap.dedent("""\
               -----------------
             8 |·|·|·|·|·|·|·|♔|
               -----------------
@@ -1720,7 +1727,8 @@ class BoardTestCase(unittest.TestCase):
               -----------------
             1 |·|·|·|·|·|·|♚|·|
               -----------------
-               a b c d e f g h"""))
+               a b c d e f g h"""),
+        )
 
     def test_move_info(self):
         board = chess.Board("r1bqkb1r/p3np2/2n1p2p/1p4pP/2pP4/4PQ1N/1P2BPP1/RNB1K2R w KQkq g6 0 11")
@@ -1975,7 +1983,6 @@ class BoardTestCase(unittest.TestCase):
 
 
 class LegalMoveGeneratorTestCase(unittest.TestCase):
-
     def test_list_conversion(self):
         self.assertEqual(len(list(chess.Board().legal_moves)), 20)
 
@@ -2015,7 +2022,6 @@ class LegalMoveGeneratorTestCase(unittest.TestCase):
 
 
 class BaseBoardTestCase(unittest.TestCase):
-
     def test_set_piece_map(self):
         a = chess.BaseBoard.empty()
         b = chess.BaseBoard()
@@ -2026,7 +2032,6 @@ class BaseBoardTestCase(unittest.TestCase):
 
 
 class SquareSetTestCase(unittest.TestCase):
-
     def test_equality(self):
         a1 = chess.SquareSet(chess.BB_RANK_4)
         a2 = chess.SquareSet(chess.BB_RANK_4)
@@ -2162,12 +2167,12 @@ class SquareSetTestCase(unittest.TestCase):
         self.assertEqual(chess.SquareSet.from_square(chess.C2), chess.BB_C2)
 
     def test_carry_rippler(self):
-        self.assertEqual(sum(1 for _ in chess.SquareSet(chess.BB_D1).carry_rippler()), 2 ** 1)
-        self.assertEqual(sum(1 for _ in chess.SquareSet(chess.BB_FILE_B).carry_rippler()), 2 ** 8)
+        self.assertEqual(sum(1 for _ in chess.SquareSet(chess.BB_D1).carry_rippler()), 2**1)
+        self.assertEqual(sum(1 for _ in chess.SquareSet(chess.BB_FILE_B).carry_rippler()), 2**8)
 
     def test_mirror(self):
-        self.assertEqual(chess.SquareSet(0x00a2_0900_0004_a600).mirror(), 0x00a6_0400_0009_a200)
-        self.assertEqual(chess.SquareSet(0x1e22_2212_0e0a_1222).mirror(), 0x2212_0a0e_1222_221e)
+        self.assertEqual(chess.SquareSet(0x00A2_0900_0004_A600).mirror(), 0x00A6_0400_0009_A200)
+        self.assertEqual(chess.SquareSet(0x1E22_2212_0E0A_1222).mirror(), 0x2212_0A0E_1222_221E)
 
     def test_flip(self):
         self.assertEqual(chess.flip_vertical(chess.BB_ALL), chess.BB_ALL)
@@ -2175,21 +2180,21 @@ class SquareSetTestCase(unittest.TestCase):
         self.assertEqual(chess.flip_diagonal(chess.BB_ALL), chess.BB_ALL)
         self.assertEqual(chess.flip_anti_diagonal(chess.BB_ALL), chess.BB_ALL)
 
-        s = chess.SquareSet(0x1e22_2212_0e0a_1222)  # Letter R
-        self.assertEqual(chess.flip_vertical(s), 0x2212_0a0e_1222_221e)
+        s = chess.SquareSet(0x1E22_2212_0E0A_1222)  # Letter R
+        self.assertEqual(chess.flip_vertical(s), 0x2212_0A0E_1222_221E)
         self.assertEqual(chess.flip_horizontal(s), 0x7844_4448_7050_4844)
-        self.assertEqual(chess.flip_diagonal(s), 0x0000_6192_8c88_ff00)
-        self.assertEqual(chess.flip_anti_diagonal(s), 0x00ff_1131_4986_0000)
+        self.assertEqual(chess.flip_diagonal(s), 0x0000_6192_8C88_FF00)
+        self.assertEqual(chess.flip_anti_diagonal(s), 0x00FF_1131_4986_0000)
 
     def test_rotate(self):
         self.assertEqual(chess.rotate_90(chess.BB_ALL), chess.BB_ALL)
         self.assertEqual(chess.rotate_180(chess.BB_ALL), chess.BB_ALL)
         self.assertEqual(chess.rotate_270(chess.BB_ALL), chess.BB_ALL)
 
-        s = chess.SquareSet(0x1e22_2212_0e0a_1222)  # Letter R
-        self.assertEqual(chess.rotate_90(s), 0x00ff_888c_9261_0000)
+        s = chess.SquareSet(0x1E22_2212_0E0A_1222)  # Letter R
+        self.assertEqual(chess.rotate_90(s), 0x00FF_888C_9261_0000)
         self.assertEqual(chess.rotate_180(s), 0x4448_5070_4844_4478)
-        self.assertEqual(chess.rotate_270(s), 0x0000_8649_3111_ff00)
+        self.assertEqual(chess.rotate_270(s), 0x0000_8649_3111_FF00)
 
     def test_len_of_complenent(self):
         squares = chess.SquareSet(~chess.BB_ALL)
@@ -2207,16 +2212,22 @@ class SquareSetTestCase(unittest.TestCase):
         self.assertEqual(chess.SquareSet(chess.BB_LIGHT_SQUARES).tolist().count(True), 32)
 
     def test_flip_ducktyping(self):
-        bb = 0x1e22_2212_0e0a_1222
+        bb = 0x1E22_2212_0E0A_1222
         squares = chess.SquareSet(bb)
-        for f in [chess.flip_vertical, chess.flip_horizontal, chess.flip_diagonal, chess.flip_anti_diagonal,
-                  chess.rotate_90, chess.rotate_180, chess.rotate_270]:
+        for f in [
+            chess.flip_vertical,
+            chess.flip_horizontal,
+            chess.flip_diagonal,
+            chess.flip_anti_diagonal,
+            chess.rotate_90,
+            chess.rotate_180,
+            chess.rotate_270,
+        ]:
             self.assertEqual(int(f(squares)), f(bb))
             self.assertEqual(int(squares), bb)  # Not mutated
 
 
 class PolyglotTestCase(unittest.TestCase):
-
     def test_performance_bin(self):
         with chess.polyglot.open_reader("data/polyglot/performance.bin") as book:
             pos = chess.Board()
@@ -2349,13 +2360,12 @@ class PolyglotTestCase(unittest.TestCase):
 
 
 class PgnTestCase(unittest.TestCase):
-
     HEADER_VALUE_CASES = [
         ("Plain", "Plain"),
-        ('The "Open"', r'The \"Open\"'),
+        ('The "Open"', r"The \"Open\""),
         (r"C:\chess", r"C:\\chess"),
-        ('quote " and slash \\', r'quote \" and slash \\'),
-        ('ends in \\', r'ends in \\'),
+        ('quote " and slash \\', r"quote \" and slash \\"),
+        ("ends in \\", r"ends in \\"),
         ("right ] bracket", "right ] bracket"),
     ]
 
@@ -2581,18 +2591,21 @@ class PgnTestCase(unittest.TestCase):
 
             1. e4 """)
 
-        self.assertEqual(dict(chess.pgn.read_headers(io.StringIO(pgn))), {
-            "WhiteTeam": 'United States "B" Olympiad',
-            "BlackTeam": 'United States "A" Olympiad',
-            "Site": 'a "b" c',
-            "Annotator": 'The "Annotator"',
-            "Round": "",
-            "A": 'a "b" c',
-            "B": "d",
-            "C": 'e "f"',
-            "D": "g",
-            "Event": 'x "y',
-        })
+        self.assertEqual(
+            dict(chess.pgn.read_headers(io.StringIO(pgn))),
+            {
+                "WhiteTeam": 'United States "B" Olympiad',
+                "BlackTeam": 'United States "A" Olympiad',
+                "Site": 'a "b" c',
+                "Annotator": 'The "Annotator"',
+                "Round": "",
+                "A": 'a "b" c',
+                "B": "d",
+                "C": 'e "f"',
+                "D": "g",
+                "Event": 'x "y',
+            },
+        )
 
         game = chess.pgn.read_game(io.StringIO(pgn))
         self.assertEqual(game.next().move, chess.Move.from_uci("e2e4"))
@@ -2613,9 +2626,11 @@ class PgnTestCase(unittest.TestCase):
         self.assertEqual(second_move.comments, ["A common response", "An uncommon comment"])
 
     def test_comment_at_eol(self):
-        pgn = io.StringIO(textwrap.dedent("""\
+        pgn = io.StringIO(
+            textwrap.dedent("""\
             1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 d6 6. Nbd2 a6 $6 (6... Bb6 $5 {
-            /\\ Ne7, c6}) *"""))
+            /\\ Ne7, c6}) *""")
+        )
 
         game = chess.pgn.read_game(pgn)
 
@@ -2631,7 +2646,8 @@ class PgnTestCase(unittest.TestCase):
     def test_promotion_without_equals(self):
         # Example game from https://github.com/rozim/ChessData as originally
         # reported.
-        pgn = io.StringIO(textwrap.dedent("""\
+        pgn = io.StringIO(
+            textwrap.dedent("""\
             [Event "It (open)"]
             [Site "Aschach (Austria)"]
             [Date "2011.12.26"]
@@ -2657,7 +2673,8 @@ class PgnTestCase(unittest.TestCase):
             37.Kg4 Rh8 38.Kf3 Bh6 39.Bf2 Ra8 40.Kg4 Bf4 41.Kh5 Ra3 42.Kg6
             Rxb3 43.h5 Rf3 44.h6 Bxh6 45.Kxh6 Rxf5 46.Kg6 Rf4 47.Kf7 e4 48.Re1
             Rxf2 49.Ke6 Kc7 50.Rh1 b3 51.Rh7+ Kb6 52.Kxd6 b2 53.Rh1 Rd2 54.Rh8
-            e3 55.Rb8+ Ka5 56.Kxc5 Ka4 57.d6 e2 58.Re8 b1Q 0-1"""))
+            e3 55.Rb8+ Ka5 56.Kxc5 Ka4 57.d6 e2 58.Re8 b1Q 0-1""")
+        )
 
         game = chess.pgn.read_game(pgn)
 
@@ -2682,11 +2699,13 @@ class PgnTestCase(unittest.TestCase):
         game.headers["Equals="] = "bar"
 
     def test_chess960_without_fen(self):
-        pgn = io.StringIO(textwrap.dedent("""\
+        pgn = io.StringIO(
+            textwrap.dedent("""\
             [Variant "Chess960"]
 
             1. e4 *
-            """))
+            """)
+        )
 
         game = chess.pgn.read_game(pgn)
         self.assertEqual(game[0].move, chess.Move.from_uci("e2e4"))
@@ -2793,9 +2812,11 @@ class PgnTestCase(unittest.TestCase):
         self.assertEqual(game.comments, ["Empty game, but has a comment"])
 
     def test_game_starting_variation(self):
-        pgn = io.StringIO(textwrap.dedent("""\
+        pgn = io.StringIO(
+            textwrap.dedent("""\
             {Start of game} 1. e4 ({Start of variation} 1. d4) 1... e5
-            """))
+            """)
+        )
 
         game = chess.pgn.read_game(pgn)
         self.assertEqual(game.comments, ["Start of game"])
@@ -3135,8 +3156,27 @@ class PgnTestCase(unittest.TestCase):
         with self.assertRaises(ValueError):
             chess.pgn.TimeControl.from_pgn("40/abc")
 
-        for invalid in ["1/2/3", "300+1+2", "300+inf", "300+nand", "300+-2", "-300", "3_00", "+300", "300+.5", "300:",
-                        "40/300::60", " 300", "?300", "-1", "*60", "", "?", "0/300", "040/300"]:
+        for invalid in [
+            "1/2/3",
+            "300+1+2",
+            "300+inf",
+            "300+nand",
+            "300+-2",
+            "-300",
+            "3_00",
+            "+300",
+            "300+.5",
+            "300:",
+            "40/300::60",
+            " 300",
+            "?300",
+            "-1",
+            "*60",
+            "",
+            "?",
+            "0/300",
+            "040/300",
+        ]:
             with self.assertRaises(ValueError, msg=invalid):
                 chess.pgn.TimeControl.from_pgn(invalid)
 
@@ -3166,8 +3206,9 @@ class PgnTestCase(unittest.TestCase):
             self.assertEqual(game.headers["TimeControl"], header)
             self.assertEqual(game.time_control(), chess.pgn.TimeControl.from_pgn(header))
 
-        game.set_time_control(chess.pgn.TimeControl(
-            parts=[chess.pgn.TimeControlPart(moves=40, time=6000, increment=30.0), chess.pgn.TimeControlPart(time=900, increment=30)]))
+        game.set_time_control(
+            chess.pgn.TimeControl(parts=[chess.pgn.TimeControlPart(moves=40, time=6000, increment=30.0), chess.pgn.TimeControlPart(time=900, increment=30)])
+        )
         self.assertEqual(game.headers["TimeControl"], "40/6000+30:900+30")
 
         game.set_time_control(chess.pgn.TimeControl())
@@ -3205,11 +3246,13 @@ class PgnTestCase(unittest.TestCase):
             def result(self):
                 return self.trace
 
-        pgn = io.StringIO(textwrap.dedent("""\
+        pgn = io.StringIO(
+            textwrap.dedent("""\
             [FEN "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"]
 
             1... e5 (1... d5 2. exd5) (1... c5) 2. Nf3 Nc6
-            """))
+            """)
+        )
 
         trace = [
             "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
@@ -3264,7 +3307,8 @@ class PgnTestCase(unittest.TestCase):
         self.assertEqual(game.headers["Result"], "1-0")
 
     def test_missing_setup_tag(self):
-        pgn = io.StringIO(textwrap.dedent("""\
+        pgn = io.StringIO(
+            textwrap.dedent("""\
             [Event "Test position"]
             [Site "Black to move "]
             [Date "1997.10.26"]
@@ -3280,7 +3324,8 @@ class PgnTestCase(unittest.TestCase):
             16. dxc5 Rc8 17. Kd2 {-2.39/22}) 2. dxc5 Bg4 3. f3 Bxf3 4. Qf2 Bxd1 5. Nd6 Bxd6
             6. cxd6 Qxd6 7. Bb2 Ba4 8. Qf4 Bb5+ 9. Kf2 Qg6 10. Bd4 f6 11. Qc7 Bc6 12. a4 a6
             13. Qg3 Qxg3+ 14. Kxg3 Rc8 15. Rc1 Kf7 16. a5 h5 17. Rh1 {-2.63/23}
-            1-0"""))
+            1-0""")
+        )
 
         game = chess.pgn.read_game(pgn)
         self.assertIn("FEN", game.headers)
@@ -3361,12 +3406,14 @@ class PgnTestCase(unittest.TestCase):
         self.assertEqual(game.end().move, chess.Move.from_uci("e2e4"))
 
     def test_variants(self):
-        pgn = io.StringIO(textwrap.dedent("""\
+        pgn = io.StringIO(
+            textwrap.dedent("""\
             [Variant "Atomic"]
             [FEN "8/8/1b6/8/3Nk3/4K3/8/8 w - - 0 1"]
 
             1. Ne6
-            """))
+            """)
+        )
 
         game = chess.pgn.read_game(pgn)
         self.assertEqual(game.end().board().fen(), "8/8/1b2N3/8/4k3/4K3/8/8 b - - 1 1")
@@ -3414,12 +3461,14 @@ class PgnTestCase(unittest.TestCase):
         self.assertTrue(game is None)
 
     def test_no_movetext(self):
-        pgn = io.StringIO(textwrap.dedent("""
+        pgn = io.StringIO(
+            textwrap.dedent("""
             [Event "A"]
 
 
             [Event "B"]
-            """))
+            """)
+        )
 
         game = chess.pgn.read_game(pgn)
         self.assertEqual(game.headers["Event"], "A")
@@ -3700,7 +3749,6 @@ class PgnTestCase(unittest.TestCase):
 
 
 class EngineTestCase(unittest.TestCase):
-
     def test_uci_option_map_equality(self):
         a = chess.engine.UciOptionMap()
         b = chess.engine.UciOptionMap()
@@ -3819,8 +3867,8 @@ class EngineTestCase(unittest.TestCase):
     def test_sf_forced_mates(self):
         with chess.engine.SimpleEngine.popen_uci("stockfish", debug=True) as engine:
             epds = [
-                "1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - bm Qd1+; id \"BK.01\";",
-                "6k1/N1p3pp/2p5/3n1P2/4K3/1P5P/P1Pr1r2/R1R5 b - - bm Rf4+; id \"Clausthal 2014\";",
+                '1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - bm Qd1+; id "BK.01";',
+                '6k1/N1p3pp/2p5/3n1P2/4K3/1P5P/P1Pr1r2/R1R5 b - - bm Rf4+; id "Clausthal 2014";',
             ]
 
             board = chess.Board()
@@ -3994,10 +4042,9 @@ class EngineTestCase(unittest.TestCase):
             mock.expect("position startpos moves d2d4 d7d5")
             mock.expect("go ponder movetime 123")
             board = chess.Board()
-            result = await protocol.play(board, chess.engine.Limit(time=0.123),
-                                         root_moves=[board.parse_san("e4"), board.parse_san("d4")],
-                                         ponder=True,
-                                         info=chess.engine.INFO_ALL)
+            result = await protocol.play(
+                board, chess.engine.Limit(time=0.123), root_moves=[board.parse_san("e4"), board.parse_san("d4")], ponder=True, info=chess.engine.INFO_ALL
+            )
             self.assertEqual(result.move, chess.Move.from_uci("d2d4"))
             self.assertEqual(result.ponder, chess.Move.from_uci("d7d5"))
             self.assertEqual(result.info["string"], "searching ...")
@@ -4008,10 +4055,9 @@ class EngineTestCase(unittest.TestCase):
             # Limits.
             mock.expect("position startpos")
             mock.expect("go wtime 1 btime 2 winc 3 binc 4 movestogo 5 depth 6 nodes 7 mate 8 movetime 9", ["bestmove d2d4"])
-            limit = chess.engine.Limit(white_clock=0.001, black_clock=0.002,
-                                       white_inc=0.003, black_inc=0.004,
-                                       remaining_moves=5, depth=6, nodes=7,
-                                       mate=8, time=0.009)
+            limit = chess.engine.Limit(
+                white_clock=0.001, black_clock=0.002, white_inc=0.003, black_inc=0.004, remaining_moves=5, depth=6, nodes=7, mate=8, time=0.009
+            )
             result = await protocol.play(board, limit)
             self.assertEqual(result.move, chess.Move.from_uci("d2d4"))
             self.assertEqual(result.ponder, None)
@@ -4082,10 +4128,13 @@ class EngineTestCase(unittest.TestCase):
             mock = chess.engine.MockTransport(protocol)
 
             # Initialize.
-            mock.expect("uci", [
-                "option name UCI_AnalyseMode type check default false",
-                "uciok",
-            ])
+            mock.expect(
+                "uci",
+                [
+                    "option name UCI_AnalyseMode type check default false",
+                    "uciok",
+                ],
+            )
             await protocol.initialize()
 
             # Analyse.
@@ -4236,12 +4285,15 @@ class EngineTestCase(unittest.TestCase):
             mock = chess.engine.MockTransport(protocol)
 
             # Initialize.
-            mock.expect("uci", [
-                "option name Hash type spin default 16 min 1 max 33554432",
-                "option name Ponder type check default false",
-                "option name UCI_Opponent type string",
-                "uciok",
-            ])
+            mock.expect(
+                "uci",
+                [
+                    "option name Hash type spin default 16 min 1 max 33554432",
+                    "option name Ponder type check default false",
+                    "option name UCI_Opponent type string",
+                    "uciok",
+                ],
+            )
             await protocol.initialize()
 
             primary_opponent = chess.engine.Opponent("Eliza", None, 3500, True)
@@ -4394,8 +4446,9 @@ class EngineTestCase(unittest.TestCase):
 
         # Unknown tokens.
         board = chess.Board()
-        info = chess.engine._parse_uci_info("depth 1 unkown1 seldepth 2 unknown2 time 16 nodes 1 score cp 72 unknown3 "
-                                            "wdl 249 747 4 multipv 1 uknown4 pv g1f3 g8f6 unknown5", board)
+        info = chess.engine._parse_uci_info(
+            "depth 1 unkown1 seldepth 2 unknown2 time 16 nodes 1 score cp 72 unknown3 wdl 249 747 4 multipv 1 uknown4 pv g1f3 g8f6 unknown5", board
+        )
         self.assertEqual(info["depth"], 1)
         self.assertEqual(info["seldepth"], 2)
         self.assertEqual(info["time"], 0.016)
@@ -4496,13 +4549,16 @@ class EngineTestCase(unittest.TestCase):
             protocol = chess.engine.UciProtocol()
             mock = chess.engine.MockTransport(protocol)
 
-            mock.expect("uci", [
-                "Arasan v24.0.0-10-g367aa9f Copyright 1994-2023 by Jon Dart.",
-                "All rights reserved.",
-                "id name Arasan v24.0.0-10-g367aa9f",
-                "uciok",
-                "info string out of do_all_pending, list size=0"
-            ])
+            mock.expect(
+                "uci",
+                [
+                    "Arasan v24.0.0-10-g367aa9f Copyright 1994-2023 by Jon Dart.",
+                    "All rights reserved.",
+                    "id name Arasan v24.0.0-10-g367aa9f",
+                    "uciok",
+                    "info string out of do_all_pending, list size=0",
+                ],
+            )
             await protocol.initialize()
 
             mock.assert_done()
@@ -4520,10 +4576,13 @@ class EngineTestCase(unittest.TestCase):
             mock.expect("ucinewgame")
             mock.expect("isready", ["readyok"])
             mock.expect("position fen QN4n1/6r1/3k4/8/b2K4/8/8/8 b - - 0 1")
-            mock.expect("go", [
-                "info depth 1 seldepth 4 time 793 nodes 187 nps 235 score cp -40 pv g7g4 d4c3 string keep double  space",
-                "bestmove g7g4  ponder d4c3 ",
-            ])
+            mock.expect(
+                "go",
+                [
+                    "info depth 1 seldepth 4 time 793 nodes 187 nps 235 score cp -40 pv g7g4 d4c3 string keep double  space",
+                    "bestmove g7g4  ponder d4c3 ",
+                ],
+            )
             result = await protocol.play(chess.Board("QN4n1/6r1/3k4/8/b2K4/8/8/8 b - - 0 1"), chess.engine.Limit(), info=chess.engine.INFO_ALL)
             self.assertEqual(result.move, chess.Move.from_uci("g7g4"))
             self.assertEqual(result.ponder, chess.Move.from_uci("d4c3"))
@@ -4539,19 +4598,22 @@ class EngineTestCase(unittest.TestCase):
             mock = chess.engine.MockTransport(protocol)
 
             mock.expect("xboard")
-            mock.expect("protover 2", [
-                "feature egt=syzygy,gaviota",
-                "feature option=\"spinvar -spin 50 0 100\"",
-                "feature option=\"combovar -combo HI /// HELLO /// BYE\"",
-                "feature option=\"checkvar -check 0\"",
-                "feature option=\"stringvar -string \"\"\"",
-                "feature option=\"filevar -file \"\"\"",
-                "feature option=\"pathvar -path \"\"\"",
-                "feature option=\"buttonvar -button\"",
-                "feature option=\"resetvar -reset\"",
-                "feature option=\"savevar -save\"",
-                "feature ping=1 setboard=1 done=1",
-            ])
+            mock.expect(
+                "protover 2",
+                [
+                    "feature egt=syzygy,gaviota",
+                    'feature option="spinvar -spin 50 0 100"',
+                    'feature option="combovar -combo HI /// HELLO /// BYE"',
+                    'feature option="checkvar -check 0"',
+                    'feature option="stringvar -string """',
+                    'feature option="filevar -file """',
+                    'feature option="pathvar -path """',
+                    'feature option="buttonvar -button"',
+                    'feature option="resetvar -reset"',
+                    'feature option="savevar -save"',
+                    "feature ping=1 setboard=1 done=1",
+                ],
+            )
             mock.expect("accepted egt")
             await protocol.initialize()
             mock.assert_done()
@@ -4808,11 +4870,14 @@ class EngineTestCase(unittest.TestCase):
             mock = chess.engine.MockTransport(protocol)
 
             mock.expect("xboard")
-            mock.expect("protover 2", [
-                "feature done=0 ping=1 setboard=1",
-                "feature exclude=1",
-                "feature variants=\"normal,atomic\" done=1",
-            ])
+            mock.expect(
+                "protover 2",
+                [
+                    "feature done=0 ping=1 setboard=1",
+                    "feature exclude=1",
+                    'feature variants="normal,atomic" done=1',
+                ],
+            )
             await protocol.initialize()
             mock.assert_done()
 
@@ -4849,9 +4914,7 @@ class EngineTestCase(unittest.TestCase):
             await protocol.initialize()
             mock.assert_done()
 
-            limit = chess.engine.Limit(black_clock=65, white_clock=100,
-                                       black_inc=4, white_inc=8,
-                                       clock_id="xboard level")
+            limit = chess.engine.Limit(black_clock=65, white_clock=100, black_inc=4, white_inc=8, clock_id="xboard level")
             board = chess.Board()
             mock.expect("new")
             mock.expect("force")
@@ -4940,7 +5003,6 @@ class EngineTestCase(unittest.TestCase):
 
 
 class SyzygyTestCase(unittest.TestCase):
-
     def test_calc_key(self):
         board = chess.Board("8/8/8/5N2/5K2/2kB4/8/8 b - - 0 1")
         key_from_board = chess.syzygy.calc_key(board)
@@ -4963,15 +5025,11 @@ class SyzygyTestCase(unittest.TestCase):
     def test_normalize_tablename(self):
         names = set(chess.syzygy.tablenames())
         for name in names:
-            self.assertTrue(
-                chess.syzygy.normalize_tablename(name) in names,
-                f"Already normalized {name}")
+            self.assertTrue(chess.syzygy.normalize_tablename(name) in names, f"Already normalized {name}")
 
             w, b = name.split("v", 1)
             swapped = b + "v" + w
-            self.assertTrue(
-                chess.syzygy.normalize_tablename(swapped) in names,
-                f"Normalized {swapped}")
+            self.assertTrue(chess.syzygy.normalize_tablename(swapped) in names, f"Normalized {swapped}")
 
     def test_normalize_nnvbb(self):
         self.assertEqual(chess.syzygy.normalize_tablename("KNNvKBB"), "KBBvKNN")
@@ -5072,7 +5130,6 @@ class SyzygyTestCase(unittest.TestCase):
             board = chess.Board("8/8/8/k2Pp3/8/8/8/4K3 w - e6 0 2")
             self.assertEqual(tables.probe_wdl(board), 2)
 
-
     def test_dtz_ep(self):
         with chess.syzygy.open_tablebase("data/syzygy/regular") as tables:
             board = chess.Board("8/8/8/8/2pP4/2K5/4k3/8 b - d3 0 1")
@@ -5088,18 +5145,14 @@ class SyzygyTestCase(unittest.TestCase):
 
                 wdl_table = tables._probe_wdl_table(board)
                 self.assertEqual(
-                    wdl_table, extra["wdl_table"],
-                    f"Expecting wdl_table {extra['wdl_table']} for {board.fen()}, got {wdl_table} (at line {line + 1})")
+                    wdl_table, extra["wdl_table"], f"Expecting wdl_table {extra['wdl_table']} for {board.fen()}, got {wdl_table} (at line {line + 1})"
+                )
 
                 wdl = tables.probe_wdl(board)
-                self.assertEqual(
-                    wdl, extra["wdl"],
-                    f"Expecting wdl {extra['wdl']} for {board.fen()}, got {wdl} (at line {line + 1})")
+                self.assertEqual(wdl, extra["wdl"], f"Expecting wdl {extra['wdl']} for {board.fen()}, got {wdl} (at line {line + 1})")
 
                 dtz = tables.probe_dtz(board)
-                self.assertEqual(
-                    dtz, extra["dtz"],
-                    f"Expecting dtz {extra['dtz']} for {board.fen()}, got {dtz} (at line {line + 1})")
+                self.assertEqual(dtz, extra["dtz"], f"Expecting dtz {extra['dtz']} for {board.fen()}, got {dtz} (at line {line + 1})")
 
     @catchAndSkip(chess.syzygy.MissingTableError)
     def test_stockfish_dtz_bug(self):
@@ -5160,8 +5213,7 @@ class SyzygyTestCase(unittest.TestCase):
                 solution = board.set_epd(epd)
 
                 dtz = tables.probe_dtz(board)
-                self.assertAlmostEqual(dtz, solution["dtz"], delta=1,
-                                       msg=f"Expected dtz {solution['dtz']}, got {dtz} (in l. {l + 1}, fen: {board.fen()})")
+                self.assertAlmostEqual(dtz, solution["dtz"], delta=1, msg=f"Expected dtz {solution['dtz']}, got {dtz} (in l. {l + 1}, fen: {board.fen()})")
 
     def test_antichess_kvk(self):
         kvk = chess.variant.AntichessBoard("4k3/8/8/8/8/8/8/4K3 w - - 0 1")
@@ -5176,7 +5228,6 @@ class SyzygyTestCase(unittest.TestCase):
 
 
 class NativeGaviotaTestCase(unittest.TestCase):
-
     @unittest.skipUnless(platform.python_implementation() == "CPython", "need CPython for native Gaviota")
     @catchAndSkip((OSError, RuntimeError), "need libgtb")
     def setUp(self):
@@ -5206,7 +5257,6 @@ class NativeGaviotaTestCase(unittest.TestCase):
 
 
 class GaviotaTestCase(unittest.TestCase):
-
     @catchAndSkip(ImportError)
     def setUp(self):
         self.tablebase = chess.gaviota.open_tablebase("data/gaviota", LibraryLoader=None)
@@ -5298,7 +5348,6 @@ class GaviotaTestCase(unittest.TestCase):
 
 
 class SvgTestCase(unittest.TestCase):
-
     def test_svg_board(self):
         svg = chess.BaseBoard("4k3/8/8/8/8/8/8/4KB2")._repr_svg_()
         self.assertIn("white bishop", svg)
@@ -5315,11 +5364,10 @@ class SvgTestCase(unittest.TestCase):
 
     def test_svg_piece(self):
         svg = chess.svg.piece(chess.Piece.from_symbol("K"))
-        self.assertIn("id=\"white-king\"", svg)
+        self.assertIn('id="white-king"', svg)
 
 
 class PackedSetupTestCase(unittest.TestCase):
-
     def test_reference(self):
         variants = {cls.uci_variant: cls for cls in chess.variant.VARIANTS}
 
@@ -5333,8 +5381,9 @@ class PackedSetupTestCase(unittest.TestCase):
                         board = chess.variant.from_packed(bytes.fromhex(packed), chess960=True)
                         self.assertIs(type(board), cls)
                         self.assertEqual(board, expected)
-                        self.assertEqual(board.fen(en_passant="fen", shredder=True, promoted=True),
-                                         expected.fen(en_passant="fen", shredder=True, promoted=True))
+                        self.assertEqual(
+                            board.fen(en_passant="fen", shredder=True, promoted=True), expected.fen(en_passant="fen", shredder=True, promoted=True)
+                        )
 
                     self.assertEqual(expected.pack(en_passant="fen").hex(), row["packed"])
 
@@ -5415,7 +5464,6 @@ class PackedSetupTestCase(unittest.TestCase):
 
 
 class AntichessTestCase(unittest.TestCase):
-
     def test_pack(self):
         board = chess.variant.AntichessBoard()
         self.assertEqual(board.pack().hex(), "ffff00000000ffff26844a62000000001111111137955b73000006")
@@ -5456,7 +5504,6 @@ class AntichessTestCase(unittest.TestCase):
 
 
 class SuicideTestCase(unittest.TestCase):
-
     def test_pack(self):
         board = chess.variant.SuicideBoard()
         self.assertEqual(board.pack().hex(), "ffff00000000ffff2d844ad200000000111111113e955be3000080")
@@ -5559,7 +5606,6 @@ class SuicideTestCase(unittest.TestCase):
 
 
 class AtomicTestCase(unittest.TestCase):
-
     def test_status(self):
         # Opposite check.
         board = chess.variant.AtomicBoard("k7/8/8/8/8/8/8/R3K3 w - - 0 1")
@@ -5731,12 +5777,14 @@ class AtomicTestCase(unittest.TestCase):
         self.assertEqual(board.status(), chess.STATUS_VALID)
 
     def test_atomic960(self):
-        pgn = io.StringIO(textwrap.dedent("""\
+        pgn = io.StringIO(
+            textwrap.dedent("""\
             [Variant "Atomic"]
             [FEN "rkrbbnnq/pppppppp/8/8/8/8/PPPPPPPP/RKRBBNNQ w KQkq - 0 1"]
 
             1. g3 d5 2. Nf3 e5 3. Ng5 Bxg5 4. Qf3 Ne6 5. Qa3 a5 6. d4 g6 7. c3 h5 8. h4 Qh6 9. Bd2 Qxd2 10. O-O-O *
-            """))
+            """)
+        )
         game = chess.pgn.read_game(pgn)
         self.assertTrue(game.board().chess960)
         self.assertEqual(game.end().parent.board().fen(), "rkr1b1n1/1pp2p2/4n1p1/p2pp2p/3P3P/Q1P3P1/PP2PP2/RK3N2 w Qkq - 0 10")
@@ -5749,7 +5797,6 @@ class AtomicTestCase(unittest.TestCase):
 
 
 class RacingKingsTestCase(unittest.TestCase):
-
     def test_variant_end(self):
         board = chess.variant.RacingKingsBoard()
         board.push_san("Nxc2")
@@ -5865,7 +5912,6 @@ class RacingKingsTestCase(unittest.TestCase):
 
 
 class HordeTestCase(unittest.TestCase):
-
     def test_pack(self):
         board = chess.variant.HordeBoard()
         packed = bytes.fromhex("ffff0066ffffffff000000000000000000000000000000000000111111113e955be3000008")
@@ -5916,7 +5962,6 @@ class HordeTestCase(unittest.TestCase):
 
 
 class ThreeCheckTestCase(unittest.TestCase):
-
     def test_pack(self):
         board = chess.variant.ThreeCheckBoard("3r1r2/ppp2pk1/6R1/5R2/2P1p3/8/P1P3PP/7K b - - 0 27 +2+0")
         packed = bytes.fromhex("286740201400c5800a0000611611f17700350520")
@@ -5965,7 +6010,7 @@ class ThreeCheckTestCase(unittest.TestCase):
         self.assertEqual(board.remaining_checks[chess.BLACK], 1)
 
     def test_set_epd(self):
-        epd = "4r3/ppk3p1/4b2p/2ppPp2/5P2/2P3P1/PP1N2P1/3R2K1 w - - 1+3 foo \"bar\";"
+        epd = '4r3/ppk3p1/4b2p/2ppPp2/5P2/2P3P1/PP1N2P1/3R2K1 w - - 1+3 foo "bar";'
         board, extra = chess.variant.ThreeCheckBoard.from_epd(epd)
         self.assertEqual(board.epd(), "4r3/ppk3p1/4b2p/2ppPp2/5P2/2P3P1/PP1N2P1/3R2K1 w - - 1+3")
         self.assertEqual(extra["foo"], "bar")
@@ -6031,10 +6076,9 @@ class ThreeCheckTestCase(unittest.TestCase):
 
 
 class CrazyhouseTestCase(unittest.TestCase):
-
     def test_epd(self):
         board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K3[Qn] w - - 0 1")
-        self.assertEqual(board.epd({"bm": [chess.Move.from_uci("Q@e7")], "id": "x"}), "4k3/8/8/8/8/8/8/4K3[Qn] w - - bm Q@e7+; id \"x\";")
+        self.assertEqual(board.epd({"bm": [chess.Move.from_uci("Q@e7")], "id": "x"}), '4k3/8/8/8/8/8/8/4K3[Qn] w - - bm Q@e7+; id "x";')
         board2, ops = chess.variant.CrazyhouseBoard.from_epd(board.epd({"bm": [chess.Move.from_uci("Q@e7")], "id": "x"}))
         self.assertEqual(board2, board)
         self.assertEqual(ops, {"bm": [chess.Move.from_uci("Q@e7")], "id": "x"})
@@ -6187,7 +6231,6 @@ class CrazyhouseTestCase(unittest.TestCase):
 
 
 class GiveawayTestCase(unittest.TestCase):
-
     def test_pack(self):
         board = chess.variant.GiveawayBoard("6k1/8/8/8/8/8/1K~6/R3K2R w KQ - 0 1")
         packed = bytes.fromhex("4000000000000291adad0b00008100000000000002")
@@ -6207,7 +6250,6 @@ class GiveawayTestCase(unittest.TestCase):
 
 
 class ChesstbTestCase(unittest.TestCase):
-
     def copy_tables(self, *kinds, flat=False):
         # The test tables of the given kinds, in their subdirectories or all
         # in one directory.
@@ -6244,8 +6286,7 @@ class ChesstbTestCase(unittest.TestCase):
     def test_probe_result(self):
         with chess.chesstb.open_tablebase("data/chesstb") as tables:
             board = chess.Board("8/8/8/5k2/8/8/1Q6/K7 w - - 0 1")
-            self.assertEqual(tables.probe(board), chess.chesstb.ProbeResult(
-                wdl=2, wdl50=2, dtz=19, dtc=(0, 19), dtm=19, dtm50=19))
+            self.assertEqual(tables.probe(board), chess.chesstb.ProbeResult(wdl=2, wdl50=2, dtz=19, dtc=(0, 19), dtm=19, dtm50=19))
 
             # The clock decides wdl50, dtc and dtm50.
             board.halfmove_clock = 90
@@ -6347,6 +6388,7 @@ class ChesstbTestCase(unittest.TestCase):
         errors = []
 
         with chess.chesstb.open_tablebase("data/chesstb", block_cache_bytes=1) as tables:
+
             def worker(i):
                 try:
                     barrier.wait(timeout=30)

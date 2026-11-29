@@ -19,9 +19,6 @@ def main(bench_only: bool = False) -> None:
 
 if __name__ == "__main__":
     if "bench" in sys.argv:
-        print(timeit.timeit(
-            stmt="main(bench_only=True)",
-            setup="from __main__ import main",
-            number=10))
+        print(timeit.timeit(stmt="main(bench_only=True)", setup="from __main__ import main", number=10))
     else:
         main()

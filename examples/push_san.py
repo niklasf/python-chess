@@ -103,7 +103,4 @@ def play_immortal_game() -> None:
 
 
 if __name__ == "__main__":
-    print(timeit.timeit(
-        stmt="play_immortal_game()",
-        setup="from __main__ import play_immortal_game",
-        number=100))
+    print(timeit.timeit(stmt="play_immortal_game()", setup="from __main__ import play_immortal_game", number=100))

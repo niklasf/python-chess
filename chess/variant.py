@@ -7,7 +7,6 @@ from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping
 
 
 class SuicideBoard(chess.Board):
-
     aliases: ClassVar[list[str]] = ["Suicide", "Suicide chess"]
     uci_variant: ClassVar[str | None] = "suicide"
     packed_variants: ClassVar[list[int]] = [0x80]
@@ -44,8 +43,7 @@ class SuicideBoard(chess.Board):
         return False
 
     def _material_balance(self) -> int:
-        return (chess.popcount(self.occupied_co[self.turn]) -
-                chess.popcount(self.occupied_co[not self.turn]))
+        return chess.popcount(self.occupied_co[self.turn]) - chess.popcount(self.occupied_co[not self.turn])
 
     def is_variant_end(self) -> bool:
         return not all(has_pieces for has_pieces in self.occupied_co)
@@ -82,10 +80,9 @@ class SuicideBoard(chess.Board):
             they_all_on_light = not (self.occupied_co[not color] & chess.BB_DARK_SQUARES)
             return (we_some_on_light and they_all_on_dark) or (we_some_on_dark and they_all_on_light)
         elif self.occupied == self.knights and chess.popcount(self.knights) == 2:
-            return (
-                self.turn == color ^
-                bool(self.occupied_co[chess.WHITE] & chess.BB_LIGHT_SQUARES) ^
-                bool(self.occupied_co[chess.BLACK] & chess.BB_DARK_SQUARES))
+            return self.turn == color ^ bool(self.occupied_co[chess.WHITE] & chess.BB_LIGHT_SQUARES) ^ bool(
+                self.occupied_co[chess.BLACK] & chess.BB_DARK_SQUARES
+            )
         else:
             return False
 
@@ -161,7 +158,6 @@ class SuicideBoard(chess.Board):
 
 
 class GiveawayBoard(SuicideBoard):
-
     aliases: ClassVar[list[str]] = ["Giveaway", "Giveaway chess", "Give away", "Give away chess"]
     uci_variant: ClassVar[str | None] = "giveaway"
     packed_variants: ClassVar[list[int]] = [0x81]
@@ -187,7 +183,6 @@ class GiveawayBoard(SuicideBoard):
 
 
 class AntichessBoard(GiveawayBoard):
-
     aliases: ClassVar[list[str]] = ["Antichess", "Anti chess", "Anti"]
     uci_variant: ClassVar[str | None] = "antichess"  # Unofficial
     packed_variants: ClassVar[list[int]] = [6]
@@ -216,7 +211,6 @@ class AntichessBoard(GiveawayBoard):
 
 
 class AtomicBoard(chess.Board):
-
     aliases: ClassVar[list[str]] = ["Atomic", "Atom", "Atomic chess"]
     uci_variant: ClassVar[str | None] = "atomic"
     packed_variants: ClassVar[list[int]] = [7]
@@ -361,7 +355,6 @@ class AtomicBoard(chess.Board):
 
 
 class KingOfTheHillBoard(chess.Board):
-
     aliases: ClassVar[list[str]] = ["King of the Hill", "KOTH", "kingOfTheHill"]
     uci_variant: ClassVar[str | None] = "kingofthehill"
     packed_variants: ClassVar[list[int]] = [4]
@@ -386,7 +379,6 @@ class KingOfTheHillBoard(chess.Board):
 
 
 class RacingKingsBoard(chess.Board):
-
     aliases: ClassVar[list[str]] = ["Racing Kings", "Racing", "Race", "racingkings"]
     uci_variant: ClassVar[str | None] = "racingkings"
     packed_variants: ClassVar[list[int]] = [9]
@@ -436,10 +428,7 @@ class RacingKingsBoard(chess.Board):
 
     def is_variant_win(self) -> bool:
         in_goal = self.kings & chess.BB_RANK_8
-        return (
-            self.is_variant_end() and
-            bool(in_goal & self.occupied_co[self.turn]) and
-            not in_goal & self.occupied_co[not self.turn])
+        return self.is_variant_end() and bool(in_goal & self.occupied_co[self.turn]) and not in_goal & self.occupied_co[not self.turn]
 
     def has_insufficient_material(self, color: chess.Color) -> bool:
         return False
@@ -454,10 +443,12 @@ class RacingKingsBoard(chess.Board):
             status |= chess.STATUS_VARIANT
         for color in chess.COLORS:
             ours = self.occupied_co[color]
-            if (chess.popcount(self.knights & ours) > 2 or
-                    chess.popcount(self.bishops & ours) > 2 or
-                    chess.popcount(self.rooks & ours) > 2 or
-                    chess.popcount(self.queens & ours) > 1):
+            if (
+                chess.popcount(self.knights & ours) > 2
+                or chess.popcount(self.bishops & ours) > 2
+                or chess.popcount(self.rooks & ours) > 2
+                or chess.popcount(self.queens & ours) > 1
+            ):
                 status |= chess.STATUS_TOO_MUCH_MATERIAL
         if self.is_check():
             status |= chess.STATUS_IMPOSSIBLE_CHECK
@@ -467,7 +458,6 @@ class RacingKingsBoard(chess.Board):
 
 
 class HordeBoard(chess.Board):
-
     aliases: ClassVar[list[str]] = ["Horde", "Horde chess"]
     uci_variant: ClassVar[str | None] = "horde"
     packed_variants: ClassVar[list[int]] = [8]
@@ -517,11 +507,7 @@ class HordeBoard(chess.Board):
         horde_darkb = chess.popcount(chess.BB_DARK_SQUARES & white & self.bishops)
         horde_lightb = chess.popcount(chess.BB_LIGHT_SQUARES & white & self.bishops)
         horde_bishop_co = chess.WHITE if horde_lightb >= 1 else chess.BLACK
-        horde_num = (
-            pawns + knights + rooks + queens +
-            (horde_darkb if horde_darkb <= 2 else 2) +
-            (horde_lightb if horde_lightb <= 2 else 2)
-        )
+        horde_num = pawns + knights + rooks + queens + (horde_darkb if horde_darkb <= 2 else 2) + (horde_lightb if horde_lightb <= 2 else 2)
 
         pieces = self.occupied_co[chess.BLACK]
         pieces_pawns = chess.popcount(pieces & self.pawns)
@@ -576,12 +562,7 @@ class HordeBoard(chess.Board):
                 # We ignore every other mating case, since it can be reduced to
                 # the two previous cases (e.g. a black pawn on A2 and a black
                 # bishop on B1).
-                return not (
-                    pieces_pawns >= 1 or
-                    pieces_rooks >= 1 or
-                    pieces_lightb >= 2 or
-                    pieces_darkb >= 2
-                )
+                return not (pieces_pawns >= 1 or pieces_rooks >= 1 or pieces_lightb >= 2 or pieces_darkb >= 2)
             elif pawns == 1:
                 # Promote the pawn to a queen or a knight and check whether
                 # white can mate.
@@ -597,10 +578,10 @@ class HordeBoard(chess.Board):
                 # reduced to the two previous cases.
                 # (e.g. three pawns on A7, B7, C7)
                 return not (
-                    pieces_pawns >= 2 or
-                    (pieces_rooks >= 1 and pieces_pawns >= 1) or
-                    (pieces_rooks >= 1 and pieces_knights >= 1) or
-                    (pieces_pawns >= 1 and pieces_knights >= 1)
+                    pieces_pawns >= 2
+                    or (pieces_rooks >= 1 and pieces_pawns >= 1)
+                    or (pieces_rooks >= 1 and pieces_knights >= 1)
+                    or (pieces_pawns >= 1 and pieces_knights >= 1)
                 )
             elif bishops == 1:
                 # The horde has a lone bishop.
@@ -616,9 +597,7 @@ class HordeBoard(chess.Board):
                     # For example a king on A3 can be mated if there is
                     # a pawn/opposite-color-bishop on A4, a pawn/opposite-color-bishop on
                     # B3, a pawn/bishop/rook/queen on A2 and any other piece on B2.
-                    pieces_oppositeb_of(horde_bishop_co) >= 2 or
-                    (pieces_oppositeb_of(horde_bishop_co) >= 1 and pieces_pawns >= 1) or
-                    pieces_pawns >= 2
+                    pieces_oppositeb_of(horde_bishop_co) >= 2 or (pieces_oppositeb_of(horde_bishop_co) >= 1 and pieces_pawns >= 1) or pieces_pawns >= 2
                 )
             elif knights == 1:
                 # The horde has a lone knight.
@@ -628,18 +607,20 @@ class HordeBoard(chess.Board):
                     # on A2.
                     # Moreover, when black has four or more pieces and two of them are
                     # pawns, black can promote their pawns and selfmate theirself.
-                    pieces_num >= 4 and (
-                        pieces_knights >= 2 or pieces_pawns >= 2 or
-                        (pieces_rooks >= 1 and pieces_knights >= 1) or
-                        (pieces_rooks >= 1 and pieces_bishops >= 1) or
-                        (pieces_knights >= 1 and pieces_bishops >= 1) or
-                        (pieces_rooks >= 1 and pieces_pawns >= 1) or
-                        (pieces_knights >= 1 and pieces_pawns >= 1) or
-                        (pieces_bishops >= 1 and pieces_pawns >= 1) or
-                        (has_bishop_pair(chess.BLACK) and pieces_pawns >= 1)
-                    ) and
-                    (pieces_of_type_not(pieces_darkb) >= 3 if pieces_darkb >= 2 else True) and
-                    (pieces_of_type_not(pieces_lightb) >= 3 if pieces_lightb >= 2 else True)
+                    pieces_num >= 4
+                    and (
+                        pieces_knights >= 2
+                        or pieces_pawns >= 2
+                        or (pieces_rooks >= 1 and pieces_knights >= 1)
+                        or (pieces_rooks >= 1 and pieces_bishops >= 1)
+                        or (pieces_knights >= 1 and pieces_bishops >= 1)
+                        or (pieces_rooks >= 1 and pieces_pawns >= 1)
+                        or (pieces_knights >= 1 and pieces_pawns >= 1)
+                        or (pieces_bishops >= 1 and pieces_pawns >= 1)
+                        or (has_bishop_pair(chess.BLACK) and pieces_pawns >= 1)
+                    )
+                    and (pieces_of_type_not(pieces_darkb) >= 3 if pieces_darkb >= 2 else True)
+                    and (pieces_of_type_not(pieces_lightb) >= 3 if pieces_lightb >= 2 else True)
                 )
         elif horde_num == 2:  # By this point, we only need to deal with white's minor pieces.
             if pieces_num == 1:
@@ -654,7 +635,9 @@ class HordeBoard(chess.Board):
                 return not (
                     # A king on A1 obstructed by a pawn/bishop on A2 is mated
                     # by the bishop pair.
-                    pieces_pawns >= 1 or pieces_bishops >= 1 or
+                    pieces_pawns >= 1
+                    or pieces_bishops >= 1
+                    or
                     # A pawn/bishop/knight on B4, a pawn/bishop/rook/queen on
                     # A4 and the king on A3 enable Boden's mate by the bishop
                     # pair. In every other case white cannot win.
@@ -665,7 +648,9 @@ class HordeBoard(chess.Board):
                 return not (
                     # A king on A1 obstructed by a pawn/opposite-color-bishop on
                     # A2 is mated by a knight on D2 and a bishop on C3.
-                    pieces_pawns >= 1 or pieces_oppositeb_of(horde_bishop_co) >= 1 or
+                    pieces_pawns >= 1
+                    or pieces_oppositeb_of(horde_bishop_co) >= 1
+                    or
                     # A king on A1 bounded by two friendly pieces on A2 and B1 is
                     # mated when the knight moves from D4 to C2 so that both the
                     # knight and the bishop deliver check.
@@ -681,12 +666,12 @@ class HordeBoard(chess.Board):
                     # bishops on B2 and C3. This position is theoretically
                     # achievable even when black has two pawns or when they
                     # have a pawn and an opposite color bishop.
-                    (pieces_pawns >= 1 and pieces_oppositeb_of(horde_bishop_co) >= 1) or
-                    (pieces_pawns >= 1 and pieces_knights >= 1) or
-                    (pieces_oppositeb_of(horde_bishop_co) >= 1 and pieces_knights >= 1) or
-                    (pieces_oppositeb_of(horde_bishop_co) >= 2) or
-                    pieces_knights >= 2 or
-                    pieces_pawns >= 2
+                    (pieces_pawns >= 1 and pieces_oppositeb_of(horde_bishop_co) >= 1)
+                    or (pieces_pawns >= 1 and pieces_knights >= 1)
+                    or (pieces_oppositeb_of(horde_bishop_co) >= 1 and pieces_knights >= 1)
+                    or (pieces_oppositeb_of(horde_bishop_co) >= 2)
+                    or pieces_knights >= 2
+                    or pieces_pawns >= 2
                     # In every other case, white can only draw.
                 )
         elif horde_num == 3:
@@ -731,7 +716,6 @@ class HordeBoard(chess.Board):
         return status
 
 
-
 class _ThreeCheckBoardState:
     def __init__(self, board: ThreeCheckBoard) -> None:
         self.remaining_checks_w = board.remaining_checks[chess.WHITE]
@@ -741,8 +725,8 @@ class _ThreeCheckBoardState:
         board.remaining_checks[chess.WHITE] = self.remaining_checks_w
         board.remaining_checks[chess.BLACK] = self.remaining_checks_b
 
-class ThreeCheckBoard(chess.Board):
 
+class ThreeCheckBoard(chess.Board):
     aliases: ClassVar[list[str]] = ["Three-check", "Three check", "Threecheck", "Three check chess", "3-check", "3 check", "3check"]
     uci_variant: ClassVar[str | None] = "3check"
     packed_variants: ClassVar[list[int]] = [5]
@@ -828,11 +812,18 @@ class ThreeCheckBoard(chess.Board):
         self.remaining_checks[chess.WHITE] = wc
         self.remaining_checks[chess.BLACK] = bc
 
-    def epd(self, operations: Mapping[str, None | str | int | float | chess.Move | Iterable[chess.Move]] = {}, *, shredder: bool = False,
-            en_passant: chess.EnPassantSpec = "legal", promoted: bool | None = None) -> str:
-        epd = [super().epd(shredder=shredder, en_passant=en_passant, promoted=promoted),
-               "{:d}+{:d}".format(max(self.remaining_checks[chess.WHITE], 0),
-                                  max(self.remaining_checks[chess.BLACK], 0))]
+    def epd(
+        self,
+        operations: Mapping[str, None | str | int | float | chess.Move | Iterable[chess.Move]] = {},
+        *,
+        shredder: bool = False,
+        en_passant: chess.EnPassantSpec = "legal",
+        promoted: bool | None = None,
+    ) -> str:
+        epd = [
+            super().epd(shredder=shredder, en_passant=en_passant, promoted=promoted),
+            "{:d}+{:d}".format(max(self.remaining_checks[chess.WHITE], 0), max(self.remaining_checks[chess.BLACK], 0)),
+        ]
         if operations:
             epd.append(self._epd_operations(operations))
         return " ".join(epd)
@@ -861,8 +852,7 @@ class ThreeCheckBoard(chess.Board):
         return status
 
     def _transposition_key(self) -> Hashable:
-        return (super()._transposition_key(),
-                self.remaining_checks[chess.WHITE], self.remaining_checks[chess.BLACK])
+        return (super()._transposition_key(), self.remaining_checks[chess.WHITE], self.remaining_checks[chess.BLACK])
 
     def _packed_variant_data(self) -> bytes:
         # Checks received by white and black, respectively.
@@ -874,7 +864,7 @@ class ThreeCheckBoard(chess.Board):
 
     def _read_packed_variant_data(self, data: bytes, occupied: chess.Bitboard, nibbles: list[int]) -> Callable[[], None]:
         # Checks received by white and black, respectively.
-        white_received = data[0] & 0xf
+        white_received = data[0] & 0xF
         black_received = data[0] >> 4
         if white_received > 3 or black_received > 3:
             raise ValueError(f"checks received out of range in packed setup: {white_received}, {black_received}")
@@ -906,7 +896,6 @@ class ThreeCheckBoard(chess.Board):
         board.remaining_checks[chess.WHITE] = self.remaining_checks[chess.BLACK]
         board.remaining_checks[chess.BLACK] = self.remaining_checks[chess.WHITE]
         return board
-
 
 
 class _CrazyhouseBoardState:
@@ -959,8 +948,8 @@ class CrazyhousePocket:
         pocket._pieces = self._pieces[:]
         return pocket
 
-class CrazyhouseBoard(chess.Board):
 
+class CrazyhouseBoard(chess.Board):
     aliases: ClassVar[list[str]] = ["Crazyhouse", "Crazy House", "House", "ZH"]
     uci_variant: ClassVar[str | None] = "crazyhouse"
     packed_variants: ClassVar[list[int]] = [1]
@@ -1019,8 +1008,7 @@ class CrazyhouseBoard(chess.Board):
         return self.promoted & ~self.kings & ~self.pawns
 
     def _transposition_key(self) -> Hashable:
-        return (super()._transposition_key(),
-                str(self.pockets[chess.WHITE]), str(self.pockets[chess.BLACK]))
+        return (super()._transposition_key(), str(self.pockets[chess.WHITE]), str(self.pockets[chess.BLACK]))
 
     def legal_drop_squares_mask(self) -> chess.Bitboard:
         mask = ~self.occupied
@@ -1049,10 +1037,11 @@ class CrazyhouseBoard(chess.Board):
     def is_pseudo_legal(self, move: chess.Move) -> bool:
         if move.drop and move.from_square == move.to_square:
             return (
-                move.drop != chess.KING and
-                not chess.BB_SQUARES[move.to_square] & self.occupied and
-                not (move.drop == chess.PAWN and chess.BB_SQUARES[move.to_square] & chess.BB_BACKRANKS) and
-                self.pockets[self.turn].count(move.drop) > 0)
+                move.drop != chess.KING
+                and not chess.BB_SQUARES[move.to_square] & self.occupied
+                and not (move.drop == chess.PAWN and chess.BB_SQUARES[move.to_square] & chess.BB_BACKRANKS)
+                and self.pockets[self.turn].count(move.drop) > 0
+            )
         else:
             return super().is_pseudo_legal(move)
 
@@ -1072,9 +1061,7 @@ class CrazyhouseBoard(chess.Board):
         return self.generate_pseudo_legal_drops(to_mask=self.legal_drop_squares_mask() & to_mask)
 
     def generate_legal_moves(self, from_mask: chess.Bitboard = chess.BB_ALL, to_mask: chess.Bitboard = chess.BB_ALL) -> Iterator[chess.Move]:
-        return itertools.chain(
-            super().generate_legal_moves(from_mask, to_mask),
-            self.generate_legal_drops(from_mask & to_mask))
+        return itertools.chain(super().generate_legal_moves(from_mask, to_mask), self.generate_legal_drops(from_mask & to_mask))
 
     def parse_san(self, san: str) -> chess.Move:
         if "@" in san:
@@ -1093,14 +1080,15 @@ class CrazyhouseBoard(chess.Board):
         # implement, anyway. Note that bishops can be captured and put onto
         # a different color complex.
         return (
-            chess.popcount(self.occupied) + sum(len(pocket) for pocket in self.pockets) <= 3 and
-            not self._effective_promoted() and
-            not self.pawns and
-            not self.rooks and
-            not self.queens and
-            not any(pocket.count(chess.PAWN) for pocket in self.pockets) and
-            not any(pocket.count(chess.ROOK) for pocket in self.pockets) and
-            not any(pocket.count(chess.QUEEN) for pocket in self.pockets))
+            chess.popcount(self.occupied) + sum(len(pocket) for pocket in self.pockets) <= 3
+            and not self._effective_promoted()
+            and not self.pawns
+            and not self.rooks
+            and not self.queens
+            and not any(pocket.count(chess.PAWN) for pocket in self.pockets)
+            and not any(pocket.count(chess.ROOK) for pocket in self.pockets)
+            and not any(pocket.count(chess.QUEEN) for pocket in self.pockets)
+        )
 
     def set_fen(self, fen: str) -> None:
         position_part, info_part = fen.split(None, 1)
@@ -1126,8 +1114,14 @@ class CrazyhouseBoard(chess.Board):
         self.pockets[chess.WHITE] = white_pocket
         self.pockets[chess.BLACK] = black_pocket
 
-    def epd(self, operations: Mapping[str, None | str | int | float | chess.Move | Iterable[chess.Move]] = {}, *, shredder: bool = False,
-            en_passant: chess.EnPassantSpec = "legal", promoted: bool | None = None) -> str:
+    def epd(
+        self,
+        operations: Mapping[str, None | str | int | float | chess.Move | Iterable[chess.Move]] = {},
+        *,
+        shredder: bool = False,
+        en_passant: chess.EnPassantSpec = "legal",
+        promoted: bool | None = None,
+    ) -> str:
         epd = super().epd(operations, shredder=shredder, en_passant=en_passant, promoted=promoted)
         board_part, info_part = epd.split(" ", 1)
         return f"{board_part}[{str(self.pockets[chess.WHITE]).upper()}{self.pockets[chess.BLACK]}] {info_part}"
@@ -1137,9 +1131,9 @@ class CrazyhouseBoard(chess.Board):
         if white.count(chess.KING) or black.count(chess.KING):
             raise ValueError("kings in pockets cannot be represented in packed setup")
         counts = [(white.count(piece_type), black.count(piece_type)) for piece_type in [chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN]]
-        if any(w > 0xff or b > 0xff for w, b in counts):
+        if any(w > 0xFF or b > 0xFF for w, b in counts):
             raise ValueError(f"more than 255 pocket pieces of a type cannot be represented in packed setup: {white}, {black}")
-        data = bytearray((w & 0xf) | ((b & 0xf) << 4) for w, b in counts)
+        data = bytearray((w & 0xF) | ((b & 0xF) << 4) for w, b in counts)
         data.extend((self.promoted & self.occupied).to_bytes(8, "big"))
         data.extend((w >> 4) | ((b >> 4) << 4) for w, b in counts)
         return bytes(data)
@@ -1148,7 +1142,7 @@ class CrazyhouseBoard(chess.Board):
         white = CrazyhousePocket()
         black = CrazyhousePocket()
         for piece_type, lo, hi in zip([chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN], data[0:5], data[13:18]):
-            white._pieces[piece_type] = (lo & 0xf) | ((hi & 0xf) << 4)
+            white._pieces[piece_type] = (lo & 0xF) | ((hi & 0xF) << 4)
             black._pieces[piece_type] = (lo >> 4) | ((hi >> 4) << 4)
         promoted = int.from_bytes(data[5:13], "big")
         if promoted & ~occupied:
@@ -1212,7 +1206,9 @@ class CrazyhouseBoard(chess.Board):
 
 VARIANTS: list[type[chess.Board]] = [
     chess.Board,
-    SuicideBoard, GiveawayBoard, AntichessBoard,
+    SuicideBoard,
+    GiveawayBoard,
+    AntichessBoard,
     AtomicBoard,
     KingOfTheHillBoard,
     RacingKingsBoard,

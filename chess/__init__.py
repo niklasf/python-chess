@@ -37,11 +37,14 @@ ColorName = Literal["white", "black"]
 
 _T = TypeVar("_T")
 
+
 class ByColor(Protocol[_T]):
     """A pair of values indexed by :data:`~chess.Color`."""
+
     def __getitem__(self, color: Color, /) -> _T: ...
     def __setitem__(self, color: Color, value: _T, /) -> None: ...
     def __iter__(self) -> Iterator[_T]: ...
+
 
 COLOR_NAMES: ByColor[ColorName] = typing.cast(list[ColorName], ["black", "white"])
 
@@ -56,19 +59,28 @@ PIECE_TYPES: list[PieceType] = [PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING]
 PIECE_SYMBOLS: list[str | None] = [None, "p", "n", "b", "r", "q", "k"]
 PIECE_NAMES: list[str | None] = [None, "pawn", "knight", "bishop", "rook", "queen", "king"]
 
+
 def piece_symbol(piece_type: PieceType) -> str:
     return typing.cast(str, PIECE_SYMBOLS[piece_type])
+
 
 def piece_name(piece_type: PieceType) -> str:
     return typing.cast(str, PIECE_NAMES[piece_type])
 
+
 UNICODE_PIECE_SYMBOLS = {
-    "R": "♖", "r": "♜",
-    "N": "♘", "n": "♞",
-    "B": "♗", "b": "♝",
-    "Q": "♕", "q": "♛",
-    "K": "♔", "k": "♚",
-    "P": "♙", "p": "♟",
+    "R": "♖",
+    "r": "♜",
+    "N": "♘",
+    "n": "♞",
+    "B": "♗",
+    "b": "♝",
+    "Q": "♕",
+    "q": "♛",
+    "K": "♔",
+    "k": "♚",
+    "P": "♙",
+    "p": "♟",
 }
 
 File: TypeAlias = int
@@ -161,6 +173,7 @@ class Status(enum.IntFlag):
     VARIANT = 1 << 9
     """A variant specific rule is violated."""
 
+
 STATUS_VALID = Status.VALID
 STATUS_EMPTY_BOARD = Status.EMPTY_BOARD
 STATUS_MISSING_KING = Status.MISSING_KING
@@ -197,6 +210,7 @@ class Termination(enum.Enum):
     """See :func:`chess.Board.is_variant_loss()`."""
     VARIANT_DRAW = enum.auto()
     """See :func:`chess.Board.is_variant_draw()`."""
+
 
 @dataclasses.dataclass
 class Outcome:
@@ -297,6 +311,7 @@ SQUARES: list[Square] = list(range(64))
 
 SQUARE_NAMES = [f + r for r in RANK_NAMES for f in FILE_NAMES]
 
+
 def parse_square(name: str) -> Square:
     """
     Gets the square index for the given square *name*
@@ -306,13 +321,16 @@ def parse_square(name: str) -> Square:
     """
     return SQUARE_NAMES.index(name)
 
+
 def square_name(square: Square) -> str:
     """Gets the name of the square, like ``a3``."""
     return SQUARE_NAMES[square]
 
+
 def square(file_index: File, rank_index: Rank) -> Square:
     """Gets a square number by file and rank index."""
     return rank_index * 8 + file_index
+
 
 def parse_file(name: str) -> File:
     """
@@ -323,9 +341,11 @@ def parse_file(name: str) -> File:
     """
     return FILE_NAMES.index(name)
 
+
 def file_name(file: File) -> str:
     """Gets the name of the file, like ``a``."""
     return FILE_NAMES[file]
+
 
 def parse_rank(name: str) -> Rank:
     """
@@ -336,17 +356,21 @@ def parse_rank(name: str) -> Rank:
     """
     return RANK_NAMES.index(name)
 
+
 def rank_name(rank: Rank) -> str:
     """Gets the name of the rank, like ``1``."""
     return RANK_NAMES[rank]
+
 
 def square_file(square: Square) -> File:
     """Gets the file index of the square where ``0`` is the a-file."""
     return square & 7
 
+
 def square_rank(square: Square) -> Rank:
     """Gets the rank index of the square where ``0`` is the first rank."""
     return square >> 3
+
 
 def square_distance(a: Square, b: Square) -> int:
     """
@@ -354,11 +378,13 @@ def square_distance(a: Square, b: Square) -> int:
     """
     return max(abs(square_file(a) - square_file(b)), abs(square_rank(a) - square_rank(b)))
 
+
 def square_manhattan_distance(a: Square, b: Square) -> int:
     """
     Gets the Manhattan/Taxicab distance (i.e., the number of orthogonal king steps) from square *a* to *b*.
     """
     return abs(square_file(a) - square_file(b)) + abs(square_rank(a) - square_rank(b))
+
 
 def square_knight_distance(a: Square, b: Square) -> int:
     """
@@ -378,6 +404,7 @@ def square_knight_distance(a: Square, b: Square) -> int:
     m = math.ceil(max(dx / 2, dy / 2, (dx + dy) / 3))
     return m + ((m + dx + dy) % 2)
 
+
 def square_flip_vertical(square: Square) -> Square:
     """
     Flips the square vertically, e.g., a1 ↔ a8.
@@ -385,6 +412,7 @@ def square_flip_vertical(square: Square) -> Square:
     Square-level counterpart of :func:`chess.flip_vertical()`.
     """
     return square ^ 0x38
+
 
 def square_flip_horizontal(square: Square) -> Square:
     """
@@ -394,13 +422,15 @@ def square_flip_horizontal(square: Square) -> Square:
     """
     return square ^ 0x07
 
+
 def square_flip_diagonal(square: Square) -> Square:
     """
     Flips the square about the a1-h8 diagonal, e.g., a8 ↔ h1.
 
     Square-level counterpart of :func:`chess.flip_diagonal()`.
     """
-    return ((square >> 3) | (square << 3)) & 0x3f
+    return ((square >> 3) | (square << 3)) & 0x3F
+
 
 def square_flip_anti_diagonal(square: Square) -> Square:
     """
@@ -408,7 +438,8 @@ def square_flip_anti_diagonal(square: Square) -> Square:
 
     Square-level counterpart of :func:`chess.flip_anti_diagonal()`.
     """
-    return square_flip_diagonal(square) ^ 0x3f
+    return square_flip_diagonal(square) ^ 0x3F
+
 
 def square_rotate_90(square: Square) -> Square:
     """
@@ -418,13 +449,15 @@ def square_rotate_90(square: Square) -> Square:
     """
     return square_flip_diagonal(square) ^ 0x38
 
+
 def square_rotate_180(square: Square) -> Square:
     """
     Rotates the square 180 degrees, e.g., a1 ↔ h8.
 
     Square-level counterpart of :func:`chess.rotate_180()`.
     """
-    return square ^ 0x3f
+    return square ^ 0x3F
+
 
 def square_rotate_270(square: Square) -> Square:
     """
@@ -433,6 +466,7 @@ def square_rotate_270(square: Square) -> Square:
     Square-level counterpart of :func:`chess.rotate_270()`.
     """
     return square_flip_diagonal(square) ^ 0x07
+
 
 def square_mirror(square: Square) -> Square:
     """
@@ -443,12 +477,13 @@ def square_mirror(square: Square) -> Square:
     """
     return square ^ 0x38
 
+
 SQUARES_MIRRORED: list[Square] = [square_flip_vertical(sq) for sq in SQUARES]
 
 
 Bitboard: TypeAlias = int
 BB_EMPTY: Bitboard = 0
-BB_ALL: Bitboard = 0xffff_ffff_ffff_ffff
+BB_ALL: Bitboard = 0xFFFF_FFFF_FFFF_FFFF
 
 BB_A1: Bitboard = 1 << A1
 BB_B1: Bitboard = 1 << B1
@@ -519,8 +554,8 @@ BB_SQUARES: list[Bitboard] = [1 << sq for sq in SQUARES]
 BB_CORNERS: Bitboard = BB_A1 | BB_H1 | BB_A8 | BB_H8
 BB_CENTER: Bitboard = BB_D4 | BB_E4 | BB_D5 | BB_E5
 
-BB_LIGHT_SQUARES: Bitboard = 0x55aa_55aa_55aa_55aa
-BB_DARK_SQUARES: Bitboard = 0xaa55_aa55_aa55_aa55
+BB_LIGHT_SQUARES: Bitboard = 0x55AA_55AA_55AA_55AA
+BB_DARK_SQUARES: Bitboard = 0xAA55_AA55_AA55_AA55
 
 BB_FILE_A: Bitboard = 0x0101_0101_0101_0101 << FILE_A
 BB_FILE_B: Bitboard = 0x0101_0101_0101_0101 << FILE_B
@@ -532,14 +567,14 @@ BB_FILE_G: Bitboard = 0x0101_0101_0101_0101 << FILE_G
 BB_FILE_H: Bitboard = 0x0101_0101_0101_0101 << FILE_H
 BB_FILES: list[Bitboard] = [BB_FILE_A, BB_FILE_B, BB_FILE_C, BB_FILE_D, BB_FILE_E, BB_FILE_F, BB_FILE_G, BB_FILE_H]
 
-BB_RANK_1: Bitboard = 0xff << (8 * RANK_1)
-BB_RANK_2: Bitboard = 0xff << (8 * RANK_2)
-BB_RANK_3: Bitboard = 0xff << (8 * RANK_3)
-BB_RANK_4: Bitboard = 0xff << (8 * RANK_4)
-BB_RANK_5: Bitboard = 0xff << (8 * RANK_5)
-BB_RANK_6: Bitboard = 0xff << (8 * RANK_6)
-BB_RANK_7: Bitboard = 0xff << (8 * RANK_7)
-BB_RANK_8: Bitboard = 0xff << (8 * RANK_8)
+BB_RANK_1: Bitboard = 0xFF << (8 * RANK_1)
+BB_RANK_2: Bitboard = 0xFF << (8 * RANK_2)
+BB_RANK_3: Bitboard = 0xFF << (8 * RANK_3)
+BB_RANK_4: Bitboard = 0xFF << (8 * RANK_4)
+BB_RANK_5: Bitboard = 0xFF << (8 * RANK_5)
+BB_RANK_6: Bitboard = 0xFF << (8 * RANK_6)
+BB_RANK_7: Bitboard = 0xFF << (8 * RANK_7)
+BB_RANK_8: Bitboard = 0xFF << (8 * RANK_8)
 BB_RANKS: list[Bitboard] = [BB_RANK_1, BB_RANK_2, BB_RANK_3, BB_RANK_4, BB_RANK_5, BB_RANK_6, BB_RANK_7, BB_RANK_8]
 
 BB_BACKRANKS: Bitboard = BB_RANK_1 | BB_RANK_8
@@ -548,14 +583,17 @@ BB_BACKRANKS: Bitboard = BB_RANK_1 | BB_RANK_8
 def lsb(bb: Bitboard) -> int:
     return (bb & -bb).bit_length() - 1
 
+
 def scan_forward(bb: Bitboard) -> Iterator[Square]:
     while bb:
         r = bb & -bb
         yield r.bit_length() - 1
         bb ^= r
 
+
 def msb(bb: Bitboard) -> int:
     return bb.bit_length() - 1
+
 
 def scan_reversed(bb: Bitboard) -> Iterator[Square]:
     while bb:
@@ -563,28 +601,32 @@ def scan_reversed(bb: Bitboard) -> Iterator[Square]:
         yield r
         bb ^= BB_SQUARES[r]
 
+
 popcount: Callable[[Bitboard], int] = int.bit_count
+
 
 def flip_vertical(bb: Bitboard) -> Bitboard:
     """Flips the bitboard vertically, e.g., a1 ↔ a8."""
     # https://www.chessprogramming.org/Flipping_Mirroring_and_Rotating#FlipVertically
-    bb = ((bb >> 8) & 0x00ff_00ff_00ff_00ff) | ((bb & 0x00ff_00ff_00ff_00ff) << 8)
-    bb = ((bb >> 16) & 0x0000_ffff_0000_ffff) | ((bb & 0x0000_ffff_0000_ffff) << 16)
-    bb = (bb >> 32) | ((bb & 0x0000_0000_ffff_ffff) << 32)
+    bb = ((bb >> 8) & 0x00FF_00FF_00FF_00FF) | ((bb & 0x00FF_00FF_00FF_00FF) << 8)
+    bb = ((bb >> 16) & 0x0000_FFFF_0000_FFFF) | ((bb & 0x0000_FFFF_0000_FFFF) << 16)
+    bb = (bb >> 32) | ((bb & 0x0000_0000_FFFF_FFFF) << 32)
     return bb
+
 
 def flip_horizontal(bb: Bitboard) -> Bitboard:
     """Flips the bitboard horizontally, e.g., a1 ↔ h1."""
     # https://www.chessprogramming.org/Flipping_Mirroring_and_Rotating#MirrorHorizontally
     bb = ((bb >> 1) & 0x5555_5555_5555_5555) | ((bb & 0x5555_5555_5555_5555) << 1)
     bb = ((bb >> 2) & 0x3333_3333_3333_3333) | ((bb & 0x3333_3333_3333_3333) << 2)
-    bb = ((bb >> 4) & 0x0f0f_0f0f_0f0f_0f0f) | ((bb & 0x0f0f_0f0f_0f0f_0f0f) << 4)
+    bb = ((bb >> 4) & 0x0F0F_0F0F_0F0F_0F0F) | ((bb & 0x0F0F_0F0F_0F0F_0F0F) << 4)
     return bb
+
 
 def flip_diagonal(bb: Bitboard) -> Bitboard:
     """Flips the bitboard about the a1-h8 diagonal, e.g., a8 ↔ h1."""
     # https://www.chessprogramming.org/Flipping_Mirroring_and_Rotating#FlipabouttheDiagonal
-    t = (bb ^ (bb << 28)) & 0x0f0f_0f0f_0000_0000
+    t = (bb ^ (bb << 28)) & 0x0F0F_0F0F_0000_0000
     bb = bb ^ t ^ (t >> 28)
     t = (bb ^ (bb << 14)) & 0x3333_0000_3333_0000
     bb = bb ^ t ^ (t >> 14)
@@ -592,24 +634,28 @@ def flip_diagonal(bb: Bitboard) -> Bitboard:
     bb = bb ^ t ^ (t >> 7)
     return bb
 
+
 def flip_anti_diagonal(bb: Bitboard) -> Bitboard:
     """Flips the bitboard about the a8-h1 antidiagonal, e.g., a1 ↔ h8."""
     # https://www.chessprogramming.org/Flipping_Mirroring_and_Rotating#FlipabouttheAntidiagonal
     t = bb ^ (bb << 36)
-    bb = bb ^ ((t ^ (bb >> 36)) & 0xf0f0_f0f0_0f0f_0f0f)
-    t = (bb ^ (bb << 18)) & 0xcccc_0000_cccc_0000
+    bb = bb ^ ((t ^ (bb >> 36)) & 0xF0F0_F0F0_0F0F_0F0F)
+    t = (bb ^ (bb << 18)) & 0xCCCC_0000_CCCC_0000
     bb = bb ^ t ^ (t >> 18)
-    t = (bb ^ (bb << 9)) & 0xaa00_aa00_aa00_aa00
+    t = (bb ^ (bb << 9)) & 0xAA00_AA00_AA00_AA00
     bb = bb ^ t ^ (t >> 9)
     return bb
+
 
 def rotate_90(bb: Bitboard) -> Bitboard:
     """Rotates the bitboard 90 degrees clockwise, e.g., a1 → a8 → h8 → h1 → a1."""
     return flip_vertical(flip_diagonal(bb))
 
+
 def rotate_180(bb: Bitboard) -> Bitboard:
     """Rotates the bitboard 180 degrees, e.g., a1 ↔ h8."""
     return flip_vertical(flip_horizontal(bb))
+
 
 def rotate_270(bb: Bitboard) -> Bitboard:
     """Rotates the bitboard 270 degrees clockwise, e.g., a1 → h1 → h8 → a8 → a1."""
@@ -620,45 +666,56 @@ def shift_down(b: Bitboard) -> Bitboard:
     """Shifts the bitboard one rank down, e.g., a2 → a1. Squares shifted off the board are discarded."""
     return b >> 8
 
+
 def shift_2_down(b: Bitboard) -> Bitboard:
     """Shifts the bitboard two ranks down, e.g., a3 → a1. Squares shifted off the board are discarded."""
     return b >> 16
+
 
 def shift_up(b: Bitboard) -> Bitboard:
     """Shifts the bitboard one rank up, e.g., a1 → a2. Squares shifted off the board are discarded."""
     return (b << 8) & BB_ALL
 
+
 def shift_2_up(b: Bitboard) -> Bitboard:
     """Shifts the bitboard two ranks up, e.g., a1 → a3. Squares shifted off the board are discarded."""
     return (b << 16) & BB_ALL
+
 
 def shift_right(b: Bitboard) -> Bitboard:
     """Shifts the bitboard one file right, e.g., a1 → b1. Squares shifted off the board are discarded."""
     return (b << 1) & ~BB_FILE_A & BB_ALL
 
+
 def shift_2_right(b: Bitboard) -> Bitboard:
     """Shifts the bitboard two files right, e.g., a1 → c1. Squares shifted off the board are discarded."""
     return (b << 2) & ~BB_FILE_A & ~BB_FILE_B & BB_ALL
+
 
 def shift_left(b: Bitboard) -> Bitboard:
     """Shifts the bitboard one file left, e.g., b1 → a1. Squares shifted off the board are discarded."""
     return (b >> 1) & ~BB_FILE_H
 
+
 def shift_2_left(b: Bitboard) -> Bitboard:
     """Shifts the bitboard two files left, e.g., c1 → a1. Squares shifted off the board are discarded."""
     return (b >> 2) & ~BB_FILE_G & ~BB_FILE_H
+
 
 def shift_up_left(b: Bitboard) -> Bitboard:
     """Shifts the bitboard one square up and left, e.g., b1 → a2. Squares shifted off the board are discarded."""
     return (b << 7) & ~BB_FILE_H & BB_ALL
 
+
 def shift_up_right(b: Bitboard) -> Bitboard:
     """Shifts the bitboard one square up and right, e.g., a1 → b2. Squares shifted off the board are discarded."""
     return (b << 9) & ~BB_FILE_A & BB_ALL
 
+
 def shift_down_left(b: Bitboard) -> Bitboard:
     """Shifts the bitboard one square down and left, e.g., b2 → a1. Squares shifted off the board are discarded."""
     return (b >> 9) & ~BB_FILE_H
+
 
 def shift_down_right(b: Bitboard) -> Bitboard:
     """Shifts the bitboard one square down and right, e.g., a2 → b1. Squares shifted off the board are discarded."""
@@ -683,8 +740,10 @@ def _sliding_attacks(square: Square, occupied: Bitboard, deltas: Iterable[int]) 
 
     return attacks
 
+
 def _step_attacks(square: Square, deltas: Iterable[int]) -> Bitboard:
     return _sliding_attacks(square, BB_ALL, deltas)
+
 
 BB_KNIGHT_ATTACKS: list[Bitboard] = [_step_attacks(sq, [17, 15, 10, 6, -17, -15, -10, -6]) for sq in SQUARES]
 BB_KING_ATTACKS: list[Bitboard] = [_step_attacks(sq, [9, 8, 7, 1, -9, -8, -7, -1]) for sq in SQUARES]
@@ -692,8 +751,8 @@ BB_PAWN_ATTACKS: ByColor[list[Bitboard]] = [[_step_attacks(sq, deltas) for sq in
 
 
 def _edges(square: Square) -> Bitboard:
-    return (((BB_RANK_1 | BB_RANK_8) & ~BB_RANKS[square_rank(square)]) |
-            ((BB_FILE_A | BB_FILE_H) & ~BB_FILES[square_file(square)]))
+    return ((BB_RANK_1 | BB_RANK_8) & ~BB_RANKS[square_rank(square)]) | ((BB_FILE_A | BB_FILE_H) & ~BB_FILES[square_file(square)])
+
 
 def _carry_rippler(mask: Bitboard) -> Iterator[Bitboard]:
     # Carry-Rippler trick to iterate subsets of mask.
@@ -703,6 +762,7 @@ def _carry_rippler(mask: Bitboard) -> Iterator[Bitboard]:
         subset = (subset - mask) & mask
         if not subset:
             break
+
 
 def _attack_table(deltas: list[int]) -> tuple[list[Bitboard], list[dict[Bitboard, Bitboard]]]:
     mask_table: list[Bitboard] = []
@@ -719,6 +779,7 @@ def _attack_table(deltas: list[int]) -> tuple[list[Bitboard], list[dict[Bitboard
         mask_table.append(mask)
 
     return mask_table, attack_table
+
 
 BB_DIAG_MASKS, BB_DIAG_ATTACKS = _attack_table([-9, -7, 7, 9])
 BB_FILE_MASKS, BB_FILE_ATTACKS = _attack_table([-8, 8])
@@ -741,10 +802,13 @@ def _rays() -> list[list[Bitboard]]:
         rays.append(rays_row)
     return rays
 
+
 BB_RAYS = _rays()
+
 
 def ray(a: Square, b: Square) -> Bitboard:
     return BB_RAYS[a][b]
+
 
 def between(a: Square, b: Square) -> Bitboard:
     bb = BB_RAYS[a][b] & ((BB_ALL << a) ^ (BB_ALL << b))
@@ -792,6 +856,7 @@ class Piece:
 
     def _repr_svg_(self) -> str:
         import chess.svg
+
         return chess.svg.piece(self, size=45)
 
     @classmethod
@@ -805,10 +870,7 @@ class Piece:
 
 
 # Shared immutable instances: _PIECES[color][piece_type]
-_PIECES: list[list[Piece | None]] = [
-    [None, *(Piece(piece_type, color) for piece_type in PIECE_TYPES)]
-    for color in [BLACK, WHITE]
-]
+_PIECES: list[list[Piece | None]] = [[None, *(Piece(piece_type, color) for piece_type in PIECE_TYPES)] for color in [BLACK, WHITE]]
 
 
 @dataclasses.dataclass(unsafe_hash=True, slots=True)
@@ -881,8 +943,8 @@ class Move:
         if len(packed) != 2:
             raise ValueError(f"expected 2 bytes for packed uci move: {packed!r}")
         n = int.from_bytes(packed, "little")
-        from_square = n & 0x3f
-        to_square = (n >> 6) & 0x3f
+        from_square = n & 0x3F
+        to_square = (n >> 6) & 0x3F
         piece_type = (n >> 12) & 0x7
         if piece_type not in PIECE_TYPES:
             piece_type = 0
@@ -946,7 +1008,6 @@ class Move:
         False
         """
         return cls(0, 0)
-
 
 
 class BaseBoard:
@@ -1127,8 +1188,7 @@ class BaseBoard:
             if bb_square & self.bishops or bb_square & self.queens:
                 attacks = BB_DIAG_ATTACKS[square][BB_DIAG_MASKS[square] & self.occupied]
             if bb_square & self.rooks or bb_square & self.queens:
-                attacks |= (BB_RANK_ATTACKS[square][BB_RANK_MASKS[square] & self.occupied] |
-                            BB_FILE_ATTACKS[square][BB_FILE_MASKS[square] & self.occupied])
+                attacks |= BB_RANK_ATTACKS[square][BB_RANK_MASKS[square] & self.occupied] | BB_FILE_ATTACKS[square][BB_FILE_MASKS[square] & self.occupied]
             return attacks
 
     def attacks(self, square: Square) -> SquareSet:
@@ -1153,12 +1213,13 @@ class BaseBoard:
         queens_and_bishops = self.queens | self.bishops
 
         attackers = (
-            (BB_KING_ATTACKS[square] & self.kings) |
-            (BB_KNIGHT_ATTACKS[square] & self.knights) |
-            (BB_RANK_ATTACKS[square][rank_pieces] & queens_and_rooks) |
-            (BB_FILE_ATTACKS[square][file_pieces] & queens_and_rooks) |
-            (BB_DIAG_ATTACKS[square][diag_pieces] & queens_and_bishops) |
-            (BB_PAWN_ATTACKS[not color][square] & self.pawns))
+            (BB_KING_ATTACKS[square] & self.kings)
+            | (BB_KNIGHT_ATTACKS[square] & self.knights)
+            | (BB_RANK_ATTACKS[square][rank_pieces] & queens_and_rooks)
+            | (BB_FILE_ATTACKS[square][file_pieces] & queens_and_rooks)
+            | (BB_DIAG_ATTACKS[square][diag_pieces] & queens_and_bishops)
+            | (BB_PAWN_ATTACKS[not color][square] & self.pawns)
+        )
 
         return attackers & self.occupied_co[color]
 
@@ -1204,9 +1265,11 @@ class BaseBoard:
     def _pin_mask(self, color: Color, square: Square, king: Square) -> Bitboard:
         square_mask = BB_SQUARES[square]
 
-        for attacks, sliders in [(BB_FILE_ATTACKS, self.rooks | self.queens),
-                                 (BB_RANK_ATTACKS, self.rooks | self.queens),
-                                 (BB_DIAG_ATTACKS, self.bishops | self.queens)]:
+        for attacks, sliders in [
+            (BB_FILE_ATTACKS, self.rooks | self.queens),
+            (BB_RANK_ATTACKS, self.rooks | self.queens),
+            (BB_DIAG_ATTACKS, self.bishops | self.queens),
+        ]:
             rays = attacks[king][0]
             if rays & square_mask:
                 snipers = rays & sliders & self.occupied_co[not color]
@@ -1646,7 +1709,7 @@ class BaseBoard:
         :param borders: Show borders and a coordinate margin.
         """
         builder: list[str] = []
-        for rank_index in (range(7, -1, -1) if orientation else range(8)):
+        for rank_index in range(7, -1, -1) if orientation else range(8):
             if borders:
                 builder.append("  ")
                 builder.append("-" * 17)
@@ -1687,19 +1750,21 @@ class BaseBoard:
 
     def _repr_svg_(self) -> str:
         import chess.svg
+
         return chess.svg.board(board=self, size=400)
 
     def __eq__(self, board: object) -> bool:
         if isinstance(board, BaseBoard):
             return (
-                self.occupied == board.occupied and
-                self.occupied_co[WHITE] == board.occupied_co[WHITE] and
-                self.pawns == board.pawns and
-                self.knights == board.knights and
-                self.bishops == board.bishops and
-                self.rooks == board.rooks and
-                self.queens == board.queens and
-                self.kings == board.kings)
+                self.occupied == board.occupied
+                and self.occupied_co[WHITE] == board.occupied_co[WHITE]
+                and self.pawns == board.pawns
+                and self.knights == board.knights
+                and self.bishops == board.bishops
+                and self.rooks == board.rooks
+                and self.queens == board.queens
+                and self.kings == board.kings
+            )
         else:
             return NotImplemented
 
@@ -1811,13 +1876,23 @@ class BaseBoard:
         return board
 
 
-
 class _BoardState:
-
     __slots__ = (
-        "pawns", "knights", "bishops", "rooks", "queens", "kings",
-        "occupied_w", "occupied_b", "occupied", "promoted",
-        "turn", "castling_rights", "ep_square", "halfmove_clock", "fullmove_number",
+        "pawns",
+        "knights",
+        "bishops",
+        "rooks",
+        "queens",
+        "kings",
+        "occupied_w",
+        "occupied_b",
+        "occupied",
+        "promoted",
+        "turn",
+        "castling_rights",
+        "ep_square",
+        "halfmove_clock",
+        "fullmove_number",
     )
 
     def __init__(self, board: Board) -> None:
@@ -1859,6 +1934,7 @@ class _BoardState:
         board.ep_square = self.ep_square
         board.halfmove_clock = self.halfmove_clock
         board.fullmove_number = self.fullmove_number
+
 
 class Board(BaseBoard):
     """
@@ -2117,9 +2193,7 @@ class Board(BaseBoard):
         # Generate pawn captures.
         capturers = pawns
         for from_square in scan_reversed(capturers):
-            targets = (
-                BB_PAWN_ATTACKS[self.turn][from_square] &
-                self.occupied_co[not self.turn] & to_mask)
+            targets = BB_PAWN_ATTACKS[self.turn][from_square] & self.occupied_co[not self.turn] & to_mask
 
             for to_square in scan_reversed(targets):
                 if square_rank(to_square) in [RANK_1, RANK_8]:
@@ -2170,17 +2244,16 @@ class Board(BaseBoard):
             return
 
         capturers = (
-            self.pawns & self.occupied_co[self.turn] & from_mask &
-            BB_PAWN_ATTACKS[not self.turn][self.ep_square] &
-            BB_RANKS[RANK_5 if self.turn else RANK_4])
+            self.pawns & self.occupied_co[self.turn] & from_mask & BB_PAWN_ATTACKS[not self.turn][self.ep_square] & BB_RANKS[RANK_5 if self.turn else RANK_4]
+        )
 
         for capturer in scan_reversed(capturers):
             yield Move(capturer, self.ep_square)
 
     def generate_pseudo_legal_captures(self, from_mask: Bitboard = BB_ALL, to_mask: Bitboard = BB_ALL) -> Iterator[Move]:
         return itertools.chain(
-            self.generate_pseudo_legal_moves(from_mask, to_mask & self.occupied_co[not self.turn]),
-            self.generate_pseudo_legal_ep(from_mask, to_mask))
+            self.generate_pseudo_legal_moves(from_mask, to_mask & self.occupied_co[not self.turn]), self.generate_pseudo_legal_ep(from_mask, to_mask)
+        )
 
     def checkers_mask(self) -> Bitboard:
         checkers = BB_EMPTY
@@ -2460,8 +2533,7 @@ class Board(BaseBoard):
         # (2) The opponent does not have pawns, knights, bishops or rooks.
         #     These would allow selfmate.
         if self.occupied_co[color] & self.knights:
-            return (popcount(self.occupied_co[color]) <= 2 and
-                    not (self.occupied_co[not color] & ~self.kings & ~self.queens))
+            return popcount(self.occupied_co[color]) <= 2 and not (self.occupied_co[not color] & ~self.kings & ~self.queens)
 
         # Bishops are only insufficient material if:
         # (1) We do not have any other pieces, including bishops of the
@@ -2546,7 +2618,7 @@ class Board(BaseBoard):
         """
         transposition_key = self._transposition_key()
         transpositions: collections.Counter[Hashable] = collections.Counter()
-        transpositions.update((transposition_key, ))
+        transpositions.update((transposition_key,))
 
         # Count positions.
         switchyard: list[Move] = []
@@ -2557,7 +2629,7 @@ class Board(BaseBoard):
             if self.is_irreversible(move):
                 break
 
-            transpositions.update((self._transposition_key(), ))
+            transpositions.update((self._transposition_key(),))
 
         while switchyard:
             self.push(switchyard.pop())
@@ -2877,18 +2949,10 @@ class Board(BaseBoard):
         :param promoted: Mark promoted pieces like ``Q~``. By default, this is
             only enabled in chess variants where this is relevant.
         """
-        return " ".join([
-            self.epd(shredder=shredder, en_passant=en_passant, promoted=promoted),
-            str(self.halfmove_clock),
-            str(self.fullmove_number)
-        ])
+        return " ".join([self.epd(shredder=shredder, en_passant=en_passant, promoted=promoted), str(self.halfmove_clock), str(self.fullmove_number)])
 
     def shredder_fen(self, *, en_passant: EnPassantSpec = "legal", promoted: bool | None = None) -> str:
-        return " ".join([
-            self.epd(shredder=True, en_passant=en_passant, promoted=promoted),
-            str(self.halfmove_clock),
-            str(self.fullmove_number)
-        ])
+        return " ".join([self.epd(shredder=True, en_passant=en_passant, promoted=promoted), str(self.halfmove_clock), str(self.fullmove_number)])
 
     def set_fen(self, fen: str) -> None:
         """
@@ -3043,9 +3107,9 @@ class Board(BaseBoard):
 
         halfmove_clock = 0 if ignore_counters else self.halfmove_clock
         fullmove_number = 1 if ignore_counters else self.fullmove_number
-        if not 0 <= halfmove_clock <= 0xffff_ffff:
+        if not 0 <= halfmove_clock <= 0xFFFF_FFFF:
             raise ValueError(f"half-move clock out of range for packed setup: {halfmove_clock}")
-        if not 1 <= fullmove_number <= 0xffff_ffff:
+        if not 1 <= fullmove_number <= 0xFFFF_FFFF:
             raise ValueError(f"fullmove number out of range for packed setup: {fullmove_number}")
 
         ep_square = self._ep_square(en_passant)
@@ -3121,10 +3185,10 @@ class Board(BaseBoard):
         """
         buf, occupied, nibbles, halfmove_clock, ply, variant, offset = _read_packed(packed)
 
-        if halfmove_clock > 0xffff_ffff:
+        if halfmove_clock > 0xFFFF_FFFF:
             raise ValueError(f"half-move clock out of range in packed setup: {halfmove_clock}")
         fullmove_number = 1 + ply // 2
-        if fullmove_number > 0xffff_ffff:
+        if fullmove_number > 0xFFFF_FFFF:
             raise ValueError(f"fullmove number out of range in packed setup: {fullmove_number}")
         if variant not in self.packed_variants:
             raise ValueError(f"unexpected variant in packed setup for {type(self).uci_variant}: {variant}")
@@ -3280,14 +3344,20 @@ class Board(BaseBoard):
                 epd.append(";")
             else:
                 # Append as escaped string.
-                epd.append(" \"")
-                epd.append(str(operand).replace("\\", "\\\\").replace("\t", "\\t").replace("\r", "\\r").replace("\n", "\\n").replace("\"", "\\\""))
-                epd.append("\";")
+                epd.append(' "')
+                epd.append(str(operand).replace("\\", "\\\\").replace("\t", "\\t").replace("\r", "\\r").replace("\n", "\\n").replace('"', '\\"'))
+                epd.append('";')
 
         return "".join(epd)
 
-    def epd(self, operations: Mapping[str, None | str | int | float | Move | Iterable[Move]] = {}, *, shredder: bool = False,
-            en_passant: EnPassantSpec = "legal", promoted: bool | None = None) -> str:
+    def epd(
+        self,
+        operations: Mapping[str, None | str | int | float | Move | Iterable[Move]] = {},
+        *,
+        shredder: bool = False,
+        en_passant: EnPassantSpec = "legal",
+        promoted: bool | None = None,
+    ) -> str:
         """
         Gets an EPD representation of the current position.
 
@@ -3314,10 +3384,12 @@ class Board(BaseBoard):
         """
         ep_square = self._ep_square(en_passant)
 
-        epd = [self.board_fen(promoted=promoted),
-               "w" if self.turn == WHITE else "b",
-               self.castling_shredder_fen() if shredder else self.castling_xfen(),
-               SQUARE_NAMES[ep_square] if ep_square is not None else "-"]
+        epd = [
+            self.board_fen(promoted=promoted),
+            "w" if self.turn == WHITE else "b",
+            self.castling_shredder_fen() if shredder else self.castling_xfen(),
+            SQUARE_NAMES[ep_square] if ep_square is not None else "-",
+        ]
 
         if operations:
             epd.append(self._epd_operations(operations))
@@ -3362,7 +3434,7 @@ class Board(BaseBoard):
             elif state == "after_opcode":
                 if ch in [" ", "\t", "\r", "\n"]:
                     pass
-                elif ch == "\"":
+                elif ch == '"':
                     state = "string"
                 elif ch is None or ch == ";":
                     if opcode:
@@ -3394,7 +3466,7 @@ class Board(BaseBoard):
                 else:
                     operand += ch
             elif state == "string":
-                if ch is None or ch == "\"":
+                if ch is None or ch == '"':
                     operations[opcode] = operand
                     opcode = ""
                     operand = ""
@@ -3807,10 +3879,12 @@ class Board(BaseBoard):
 
     def is_en_passant(self, move: Move) -> bool:
         """Checks if the given pseudo-legal move is an en passant capture."""
-        return (self.ep_square == move.to_square and
-                bool(self.pawns & BB_SQUARES[move.from_square]) and
-                abs(move.to_square - move.from_square) in [7, 9] and
-                not self.occupied & BB_SQUARES[move.to_square])
+        return (
+            self.ep_square == move.to_square
+            and bool(self.pawns & BB_SQUARES[move.from_square])
+            and abs(move.to_square - move.from_square) in [7, 9]
+            and not self.occupied & BB_SQUARES[move.to_square]
+        )
 
     def is_capture(self, move: Move) -> bool:
         """Checks if the given pseudo-legal move is a capture."""
@@ -3825,9 +3899,13 @@ class Board(BaseBoard):
     def _reduces_castling_rights(self, move: Move) -> bool:
         cr = self.clean_castling_rights()
         touched = BB_SQUARES[move.from_square] ^ BB_SQUARES[move.to_square]
-        return bool(touched & cr or
-                    cr & BB_RANK_1 and touched & self.kings & self.occupied_co[WHITE] & ~self._effective_promoted() or
-                    cr & BB_RANK_8 and touched & self.kings & self.occupied_co[BLACK] & ~self._effective_promoted())
+        return bool(
+            touched & cr
+            or cr & BB_RANK_1
+            and touched & self.kings & self.occupied_co[WHITE] & ~self._effective_promoted()
+            or cr & BB_RANK_8
+            and touched & self.kings & self.occupied_co[BLACK] & ~self._effective_promoted()
+        )
 
     def is_irreversible(self, move: Move) -> bool:
         """
@@ -3877,8 +3955,8 @@ class Board(BaseBoard):
 
         if not self.chess960:
             # The rooks must be on a1, h1, a8 or h8.
-            white_castling &= (BB_A1 | BB_H1)
-            black_castling &= (BB_A8 | BB_H8)
+            white_castling &= BB_A1 | BB_H1
+            black_castling &= BB_A8 | BB_H8
 
             # There must be a unique king on e1 or e8.
             if self.king(WHITE) != E1:
@@ -4063,9 +4141,7 @@ class Board(BaseBoard):
                 pushed_to = valid_ep_square ^ A2
                 pushed_from = valid_ep_square ^ A4
                 occupied_before = (self.occupied & ~BB_SQUARES[pushed_to]) | BB_SQUARES[pushed_from]
-                if popcount(checkers) > 1 or (
-                        msb(checkers) != pushed_to and
-                        self._attacked_for_king(our_kings, occupied_before)):
+                if popcount(checkers) > 1 or (msb(checkers) != pushed_to and self._attacked_for_king(our_kings, occupied_before)):
                     errors |= STATUS_IMPOSSIBLE_CHECK
             else:
                 # There can be at most two checkers, and discovered checkers
@@ -4085,12 +4161,13 @@ class Board(BaseBoard):
         # from a pawn.
         ours = self.occupied_co[color]
         promoted_pieces = (
-            max(popcount(self.kings & ours) - 1, 0) +
-            max(popcount(self.queens & ours) - 1, 0) +
-            max(popcount(self.rooks & ours) - 2, 0) +
-            max(popcount(self.knights & ours) - 2, 0) +
-            max(popcount(self.bishops & ours & BB_LIGHT_SQUARES) - 1, 0) +
-            max(popcount(self.bishops & ours & BB_DARK_SQUARES) - 1, 0))
+            max(popcount(self.kings & ours) - 1, 0)
+            + max(popcount(self.queens & ours) - 1, 0)
+            + max(popcount(self.rooks & ours) - 2, 0)
+            + max(popcount(self.knights & ours) - 2, 0)
+            + max(popcount(self.bishops & ours & BB_LIGHT_SQUARES) - 1, 0)
+            + max(popcount(self.bishops & ours & BB_DARK_SQUARES) - 1, 0)
+        )
         return popcount(self.pawns & ours) + promoted_pieces <= 8
 
     def _valid_ep_square(self) -> Square | None:
@@ -4143,8 +4220,7 @@ class Board(BaseBoard):
 
         last_double = self.ep_square + (-8 if self.turn == WHITE else 8)
 
-        occupancy = (self.occupied & ~BB_SQUARES[last_double] &
-                     ~BB_SQUARES[capturer] | BB_SQUARES[self.ep_square])
+        occupancy = self.occupied & ~BB_SQUARES[last_double] & ~BB_SQUARES[capturer] | BB_SQUARES[self.ep_square]
 
         # Horizontal attack on the fifth or fourth rank.
         horizontal_attackers = self.occupied_co[not self.turn] & (self.rooks | self.queens)
@@ -4164,9 +4240,9 @@ class Board(BaseBoard):
         rooks_and_queens = self.rooks | self.queens
         bishops_and_queens = self.bishops | self.queens
 
-        snipers = ((BB_RANK_ATTACKS[king][0] & rooks_and_queens) |
-                   (BB_FILE_ATTACKS[king][0] & rooks_and_queens) |
-                   (BB_DIAG_ATTACKS[king][0] & bishops_and_queens))
+        snipers = (
+            (BB_RANK_ATTACKS[king][0] & rooks_and_queens) | (BB_FILE_ATTACKS[king][0] & rooks_and_queens) | (BB_DIAG_ATTACKS[king][0] & bishops_and_queens)
+        )
 
         blockers = 0
 
@@ -4186,11 +4262,9 @@ class Board(BaseBoard):
             else:
                 return not self.is_attacked_by(not self.turn, move.to_square)
         elif self.is_en_passant(move):
-            return bool(self.pin_mask(self.turn, move.from_square) & BB_SQUARES[move.to_square] and
-                        not self._ep_skewered(king, move.from_square))
+            return bool(self.pin_mask(self.turn, move.from_square) & BB_SQUARES[move.to_square] and not self._ep_skewered(king, move.from_square))
         else:
-            return bool(not blockers & BB_SQUARES[move.from_square] or
-                        ray(move.from_square, move.to_square) & BB_SQUARES[king])
+            return bool(not blockers & BB_SQUARES[move.from_square] or ray(move.from_square, move.to_square) & BB_SQUARES[king])
 
     def _generate_evasions(self, king: Square, checkers: Bitboard, from_mask: Bitboard = BB_ALL, to_mask: Bitboard = BB_ALL) -> Iterator[Move]:
         sliders = checkers & (self.bishops | self.rooks | self.queens)
@@ -4251,9 +4325,7 @@ class Board(BaseBoard):
                 yield move
 
     def generate_legal_captures(self, from_mask: Bitboard = BB_ALL, to_mask: Bitboard = BB_ALL) -> Iterator[Move]:
-        return itertools.chain(
-            self.generate_legal_moves(from_mask, to_mask & self.occupied_co[not self.turn]),
-            self.generate_legal_ep(from_mask, to_mask))
+        return itertools.chain(self.generate_legal_moves(from_mask, to_mask & self.occupied_co[not self.turn]), self.generate_legal_ep(from_mask, to_mask))
 
     def _attacked_for_king(self, path: Bitboard, occupied: Bitboard) -> bool:
         return any(self.attackers_mask(not self.turn, sq, occupied) for sq in scan_reversed(path))
@@ -4283,9 +4355,11 @@ class Board(BaseBoard):
             king_path = between(msb(king), msb(king_to))
             rook_path = between(candidate, msb(rook_to))
 
-            if not ((self.occupied ^ king ^ rook) & (king_path | rook_path | king_to | rook_to) or
-                    self._attacked_for_king(king_path | king, self.occupied ^ king) or
-                    self._attacked_for_king(king_to, self.occupied ^ king ^ rook ^ rook_to)):
+            if not (
+                (self.occupied ^ king ^ rook) & (king_path | rook_path | king_to | rook_to)
+                or self._attacked_for_king(king_path | king, self.occupied ^ king)
+                or self._attacked_for_king(king_to, self.occupied ^ king ^ rook ^ rook_to)
+            ):
                 yield self._from_chess960(self.chess960, msb(king), candidate)
 
     def _from_chess960(self, chess960: bool, from_square: Square, to_square: Square, promotion: PieceType | None = None, drop: PieceType | None = None) -> Move:
@@ -4318,12 +4392,20 @@ class Board(BaseBoard):
         return move
 
     def _transposition_key(self) -> Hashable:
-        return (self.pawns, self.knights, self.bishops, self.rooks,
-                self.queens, self.kings,
-                self._effective_promoted(),
-                self.occupied_co[WHITE], self.occupied_co[BLACK],
-                self.turn, self.clean_castling_rights(),
-                self.ep_square if self.has_legal_en_passant() else None)
+        return (
+            self.pawns,
+            self.knights,
+            self.bishops,
+            self.rooks,
+            self.queens,
+            self.kings,
+            self._effective_promoted(),
+            self.occupied_co[WHITE],
+            self.occupied_co[BLACK],
+            self.turn,
+            self.clean_castling_rights(),
+            self.ep_square if self.has_legal_en_passant() else None,
+        )
 
     def __repr__(self) -> str:
         if not self.chess960:
@@ -4333,19 +4415,17 @@ class Board(BaseBoard):
 
     def _repr_svg_(self) -> str:
         import chess.svg
-        return chess.svg.board(
-            board=self,
-            size=390,
-            lastmove=self.peek() if self.move_stack else None,
-            check=self.king(self.turn) if self.is_check() else None)
+
+        return chess.svg.board(board=self, size=390, lastmove=self.peek() if self.move_stack else None, check=self.king(self.turn) if self.is_check() else None)
 
     def __eq__(self, board: object) -> bool:
         if isinstance(board, Board):
             return (
-                self.halfmove_clock == board.halfmove_clock and
-                self.fullmove_number == board.fullmove_number and
-                type(self).uci_variant == type(board).uci_variant and
-                self._transposition_key() == board._transposition_key())
+                self.halfmove_clock == board.halfmove_clock
+                and self.fullmove_number == board.fullmove_number
+                and type(self).uci_variant == type(board).uci_variant
+                and self._transposition_key() == board._transposition_key()
+            )
         else:
             return NotImplemented
 
@@ -4464,7 +4544,7 @@ def _read_packed(data: bytes) -> tuple[bytes, Bitboard, list[int], int, int, int
     offset = 8
     nibbles: list[int] = []
     for _ in range((popcount(occupied) + 1) // 2):
-        nibbles.append(buf[offset] & 0xf)
+        nibbles.append(buf[offset] & 0xF)
         nibbles.append(buf[offset] >> 4)
         offset += 1
 
@@ -4488,7 +4568,6 @@ def _read_leb128(data: bytes, offset: int, max_bytes: int = 5) -> tuple[int, int
 
 
 class PseudoLegalMoveGenerator:
-
     def __init__(self, board: Board) -> None:
         self.board = board
 
@@ -4519,7 +4598,6 @@ class PseudoLegalMoveGenerator:
 
 
 class LegalMoveGenerator:
-
     def __init__(self, board: Board) -> None:
         self.board = board
 
@@ -4543,6 +4621,7 @@ class LegalMoveGenerator:
 
 IntoSquareSet: TypeAlias = SupportsInt | Iterable[Square]
 
+
 class SquareSet:
     """
     A set of squares.
@@ -4555,7 +4634,7 @@ class SquareSet:
 
     >>> squares = chess.SquareSet(chess.BB_A8 | chess.BB_RANK_1)
     >>> squares
-    SquareSet(0x0100_0000_0000_00ff)
+    SquareSet(0x0100_0000_0000_00FF)
 
     >>> print(squares)
     1 . . . . . . .
@@ -4760,7 +4839,7 @@ class SquareSet:
             raise KeyError("pop from empty SquareSet")
 
         square = lsb(self.mask)
-        self.mask &= (self.mask - 1)
+        self.mask &= self.mask - 1
         return square
 
     def clear(self) -> None:
@@ -4817,7 +4896,7 @@ class SquareSet:
         return self.mask
 
     def __repr__(self) -> str:
-        return f"SquareSet({self.mask:#021_x})"
+        return f"SquareSet(0x{self.mask:019_X})"
 
     def __str__(self) -> str:
         builder: list[str] = []
@@ -4835,6 +4914,7 @@ class SquareSet:
 
     def _repr_svg_(self) -> str:
         import chess.svg
+
         return chess.svg.board(squares=self, size=390)
 
     @classmethod

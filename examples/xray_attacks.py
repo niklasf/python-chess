@@ -23,9 +23,7 @@ def xray_rook_attackers(board: chess.Board, color: chess.Color, square: chess.Sq
     # And compute rook attacks.
     rank_pieces = chess.BB_RANK_MASKS[square] & occupied
     file_pieces = chess.BB_FILE_MASKS[square] & occupied
-    return chess.SquareSet(board.occupied_co[color] & board.rooks & (
-        chess.BB_RANK_ATTACKS[square][rank_pieces] |
-        chess.BB_FILE_ATTACKS[square][file_pieces]))
+    return chess.SquareSet(board.occupied_co[color] & board.rooks & (chess.BB_RANK_ATTACKS[square][rank_pieces] | chess.BB_FILE_ATTACKS[square][file_pieces]))
 
 
 def xray_bishop_attackers(board: chess.Board, color: chess.Color, square: chess.Square) -> chess.SquareSet:
