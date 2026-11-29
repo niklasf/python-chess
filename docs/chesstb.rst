@@ -15,7 +15,7 @@ checkmate on the board. DTC and DTM50 are probed at a halfmove clock, and are
 Probes expect a legal position: check untrusted input with
 :func:`chess.Board.is_valid` first.
 `python-lz4 <https://pypi.org/project/lz4/>`_ is used if installed, but isn't
-required.
+required. Install it with the ``chess[lz4]`` extra.
 
 .. warning::
     Maliciously crafted tablebase files may cause denial of service.

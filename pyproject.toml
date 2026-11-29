@@ -34,6 +34,9 @@ Homepage = "https://github.com/niklasf/python-chess"
 Documentation = "https://python-chess.readthedocs.io"
 Changelog = "https://github.com/niklasf/python-chess/blob/main/CHANGELOG.md"
 
+[project.optional-dependencies]
+lz4 = ["lz4>=4.0,<5"]
+
 [dependency-groups]
 docs = [
     "sphinx>=8.1,<10.0",
