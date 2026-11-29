@@ -22,8 +22,6 @@ try:
 except ImportError:
     _lz4_block = None
 
-__all__ = ["Tablebase", "ProbeResult", "MissingTableError", "open_tablebase"]
-
 _StrPath: TypeAlias = str | os.PathLike[str]
 
 #: :attr:`_PieceConfig.cache_key`. A 'p' or 'r' material shares its plain
