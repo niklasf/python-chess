@@ -2357,7 +2357,7 @@ class _Result:
         self.dtm50 = 0
 
 
-@dataclasses.dataclass(frozen=True, slots=True)
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class ProbeResult:
     """
     Everything :meth:`Tablebase.probe` found out about a position, from the
