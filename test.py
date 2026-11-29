@@ -4474,12 +4474,15 @@ class EngineTestCase(unittest.TestCase):
             mock.expect("ucinewgame")
             mock.expect("isready", ["readyok"])
             mock.expect("position startpos")
-            mock.expect("go depth 5", [
-                "info depth 5 score cp 30 lowerbound pv e2e4",
-                "info depth 5 score cp 20 upperbound pv e2e4",
-                "info depth 5 score cp 25 pv e2e4",
-                "bestmove e2e4",
-            ])
+            mock.expect(
+                "go depth 5",
+                [
+                    "info depth 5 score cp 30 lowerbound pv e2e4",
+                    "info depth 5 score cp 20 upperbound pv e2e4",
+                    "info depth 5 score cp 25 pv e2e4",
+                    "bestmove e2e4",
+                ],
+            )
             info = await protocol.analyse(board, chess.engine.Limit(depth=5))
             self.assertEqual(info["score"], chess.engine.PovScore(chess.engine.Cp(25), chess.WHITE))
             self.assertNotIn("lowerbound", info)
@@ -4488,11 +4491,14 @@ class EngineTestCase(unittest.TestCase):
 
             # Non-score info lines should preserve the current bound flag.
             mock.expect("position startpos")
-            mock.expect("go depth 6", [
-                "info depth 6 score cp 40 lowerbound pv d2d4",
-                "info currmove d2d4",
-                "bestmove d2d4",
-            ])
+            mock.expect(
+                "go depth 6",
+                [
+                    "info depth 6 score cp 40 lowerbound pv d2d4",
+                    "info currmove d2d4",
+                    "bestmove d2d4",
+                ],
+            )
             info = await protocol.analyse(board, chess.engine.Limit(depth=6))
             self.assertEqual(info["score"], chess.engine.PovScore(chess.engine.Cp(40), chess.WHITE))
             self.assertTrue(info.get("lowerbound"))
@@ -4502,12 +4508,15 @@ class EngineTestCase(unittest.TestCase):
             # Bound flags are cleared per-multipv line independently.
             mock.expect("setoption name MultiPV value 2")
             mock.expect("position startpos")
-            mock.expect("go depth 5", [
-                "info depth 5 multipv 1 score cp 30 lowerbound pv e2e4",
-                "info depth 5 multipv 2 score cp 10 upperbound pv d2d4",
-                "info depth 5 multipv 1 score cp 25 pv e2e4",
-                "bestmove e2e4",
-            ])
+            mock.expect(
+                "go depth 5",
+                [
+                    "info depth 5 multipv 1 score cp 30 lowerbound pv e2e4",
+                    "info depth 5 multipv 2 score cp 10 upperbound pv d2d4",
+                    "info depth 5 multipv 1 score cp 25 pv e2e4",
+                    "bestmove e2e4",
+                ],
+            )
             infos = await protocol.analyse(board, chess.engine.Limit(depth=5), multipv=2)
             self.assertEqual(infos[0]["score"], chess.engine.PovScore(chess.engine.Cp(25), chess.WHITE))
             self.assertNotIn("lowerbound", infos[0])
@@ -4515,6 +4524,22 @@ class EngineTestCase(unittest.TestCase):
             self.assertEqual(infos[1]["score"], chess.engine.PovScore(chess.engine.Cp(10), chess.WHITE))
             self.assertTrue(infos[1].get("upperbound"))
             self.assertNotIn("lowerbound", infos[1])
+            mock.assert_done()
+
+            # Same for info aggregated by play().
+            mock.expect("setoption name MultiPV value 1")
+            mock.expect("position startpos")
+            mock.expect(
+                "go depth 5",
+                [
+                    "info depth 5 score cp 30 lowerbound pv e2e4",
+                    "info depth 5 score cp 25 pv e2e4",
+                    "bestmove e2e4",
+                ],
+            )
+            result = await protocol.play(board, chess.engine.Limit(depth=5), info=chess.engine.INFO_ALL)
+            self.assertEqual(result.info["score"], chess.engine.PovScore(chess.engine.Cp(25), chess.WHITE))
+            self.assertNotIn("lowerbound", result.info)
             mock.assert_done()
 
         asyncio.run(main())

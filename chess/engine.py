@@ -240,6 +240,9 @@ class InfoDict(TypedDict, total=False):
     Others: ``tbhits``, ``currmove``, ``currmovenumber``, ``hashfull``,
     ``cpuload``, ``refutation``, ``currline``, ``ebf`` (effective branching factor),
     ``wdl`` (a :class:`~chess.engine.PovWdl`), and ``string``.
+
+    ``lowerbound`` or ``upperbound`` is ``True`` if the ``score`` is only a
+    bound.
     """
 
     score: PovScore
@@ -260,6 +263,16 @@ class InfoDict(TypedDict, total=False):
     ebf: float
     wdl: PovWdl
     string: str
+    lowerbound: bool
+    upperbound: bool
+
+
+def _merge_info(aggregated: InfoDict, info: InfoDict) -> None:
+    if "score" in info:
+        # Bound flags belong to the previous score.
+        aggregated.pop("lowerbound", None)
+        aggregated.pop("upperbound", None)
+    aggregated.update(info)
 
 
 class PlayResult:
@@ -1784,7 +1797,7 @@ class UciProtocol(Protocol):
 
             def _info(self, arg: str) -> None:
                 if not self.pondering:
-                    self.info.update(_parse_uci_info(arg, self.engine.board, info))
+                    _merge_info(self.info, _parse_uci_info(arg, self.engine.board, info))
 
             def _bestmove(self, arg: str) -> None:
                 if self.pondering:
@@ -1991,8 +2004,11 @@ def _parse_uci_info(arg: str, root_board: chess.Board, selector: Info = INFO_ALL
                 kind, remaining_line = _next_token(remaining_line)
                 value, remaining_line = _next_token(remaining_line)
                 token, remaining_after_token = _next_token(remaining_line)
-                if token in ["lowerbound", "upperbound"]:
-                    info[token] = True  # type: ignore
+                if token == "lowerbound":
+                    info["lowerbound"] = True
+                    remaining_line = remaining_after_token
+                elif token == "upperbound":
+                    info["upperbound"] = True
                     remaining_line = remaining_after_token
                 if kind == "cp":
                     info["score"] = PovScore(Cp(int(value)), root_board.turn)
@@ -2926,10 +2942,7 @@ class AnalysisResult:
         multipv = info.get("multipv", 1)
         while len(self.multipv) < multipv:
             self.multipv.append({})
-        if "score" in info:
-            self.multipv[multipv - 1].pop("lowerbound", None)  # type: ignore[typeddict-item]
-            self.multipv[multipv - 1].pop("upperbound", None)  # type: ignore[typeddict-item]
-        self.multipv[multipv - 1].update(info)
+        _merge_info(self.multipv[multipv - 1], info)
 
         self._queue.put_nowait(info)
 
