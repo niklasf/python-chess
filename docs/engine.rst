@@ -32,7 +32,7 @@ Example: Let Stockfish play against itself, 100 milliseconds per move.
     import chess
     import chess.engine
 
-    engine = chess.engine.SimpleEngine.popen_uci(r"C:\Users\xxxxx\Downloads\stockfish_14_win_x64\stockfish_14_win_x64_avx2.exe")
+    engine = chess.engine.SimpleEngine.popen_uci(r"C:\Users\xxxxx\Downloads\stockfish\stockfish-windows-x86-64-universal.exe")
 
     board = chess.Board()
     while not board.is_game_over():
@@ -49,7 +49,7 @@ Example: Let Stockfish play against itself, 100 milliseconds per move.
     import chess.engine
 
     async def main() -> None:
-        transport, engine = await chess.engine.popen_uci(r"C:\Users\xxxxx\Downloads\stockfish_14_win_x64\stockfish_14_win_x64_avx2.exe")
+        transport, engine = await chess.engine.popen_uci(r"C:\Users\xxxxx\Downloads\stockfish\stockfish-windows-x86-64-universal.exe")
 
         board = chess.Board()
         while not board.is_game_over():
