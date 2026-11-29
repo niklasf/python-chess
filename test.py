@@ -2560,6 +2560,14 @@ class PgnTestCase(unittest.TestCase):
                 game = chess.pgn.read_game(io.StringIO(f"{line}\n\n*\n"))
                 self.assertEqual(game.headers["Event"], "?")
 
+        # Line breaks can not be escaped. Skip malformed header.
+        for tagname in ["Event", "Foo"]:
+            with self.subTest(tagname=tagname):
+                text = f'[{tagname} "a\\\rb"]\n[Site "s"]\n\n*\n'
+                for headers in [chess.pgn.read_game(io.StringIO(text)).headers, chess.pgn.read_headers(io.StringIO(text))]:
+                    self.assertEqual(headers.get(tagname, "?"), "?")
+                    self.assertEqual(headers["Site"], "s")
+
     def test_unescaped_quotes_in_header_values(self):
         pgn = textwrap.dedent("""\
             [WhiteTeam "United States "B" Olympiad"]

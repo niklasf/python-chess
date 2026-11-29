@@ -80,7 +80,7 @@ NAG_NOVELTY = 146
 
 # Until a quote closes the value, but only if followed by ] or the end of the
 # line (ignoring whitespace).
-_TAG_REGEX = re.compile(r"""\s*\[([A-Za-z0-9][A-Za-z0-9_+#=:-]*)\s+"([^"\\\r\n]*(?:(?:\\.|"(?![ \t\r]*(?:\]|$)))[^"\\\r\n]*)*)"[ \t\r]*(?:\]|$)""")
+_TAG_REGEX = re.compile(r"""\s*\[([A-Za-z0-9][A-Za-z0-9_+#=:-]*)\s+"([^"\\\r\n]*(?:(?:\\[^\r\n]|"(?![ \t\r]*(?:\]|$)))[^"\\\r\n]*)*)"[ \t\r]*(?:\]|$)""")
 
 _TAG_NAME_REGEX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_+#=:-]*\Z")
 
