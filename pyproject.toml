@@ -32,7 +32,7 @@ dynamic = ["version"]
 [project.urls]
 Homepage = "https://github.com/niklasf/python-chess"
 Documentation = "https://python-chess.readthedocs.io"
-Changelog = "https://python-chess.readthedocs.io/en/stable/changelog.html"
+Changelog = "https://github.com/niklasf/python-chess/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 docs = [

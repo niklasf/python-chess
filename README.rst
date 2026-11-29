@@ -69,7 +69,7 @@ Requires Python 3.11+. Download and install the latest release:
 * `ChessTB endgame tablebase probing <https://python-chess.readthedocs.io/en/stable/chesstb.html>`_
 * `UCI/XBoard engine communication <https://python-chess.readthedocs.io/en/stable/engine.html>`_
 * `Variants <https://python-chess.readthedocs.io/en/stable/variant.html>`_
-* `Changelog <https://python-chess.readthedocs.io/en/stable/changelog.html>`_
+* `Changelog <https://github.com/niklasf/python-chess/blob/main/CHANGELOG.md>`_
 
 Features
 --------

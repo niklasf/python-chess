@@ -35,16 +35,12 @@ def test():
 
 def check_changelog():
     print("--- CHECK CHANGELOG ----------------------------------------------")
-    with open("CHANGELOG.rst", "r") as changelog_file:
-        changelog = changelog_file.read()
+    with open("CHANGELOG.md", "r") as changelog_file:
+        changelog = changelog_file.read().splitlines()
 
-    if "Upcoming in" in changelog:
-        print("Found: Upcoming in")
-        sys.exit(1)
-
-    tagname = f"v{chess.__version__}"
-    if tagname not in changelog:
-        print(f"Not found: {tagname}")
+    heading = f"## v{chess.__version__}"
+    if heading not in changelog:
+        print(f"Not found: {heading}")
         sys.exit(1)
 
 
@@ -62,24 +58,18 @@ def tag_and_push():
 
     if not os.path.exists(release_filename):
         print(f">>> Creating {release_filename} ...")
-        first_section = False
-        prev_line = None
-        with open(release_filename, "w") as release_txt, open("CHANGELOG.rst", "r") as changelog_file:
+        in_section = False
+        with open(release_filename, "w") as release_txt, open("CHANGELOG.md", "r") as changelog_file:
             headline = f"python-chess {tagname}"
             release_txt.write(headline + os.linesep)
 
             for line in changelog_file:
-                if not first_section:
-                    if line.startswith("-------"):
-                        first_section = True
-                else:
-                    if line.startswith("-------"):
-                        break
-                    else:
-                        if not prev_line.startswith("------"):
-                            release_txt.write(prev_line)
-
-                prev_line = line
+                if line.rstrip() == f"## {tagname}":
+                    in_section = True
+                elif line.startswith("## "):
+                    in_section = False
+                elif in_section:
+                    release_txt.write(line)
 
     with open(release_filename, "r") as release_txt:
         release = release_txt.read().strip() + os.linesep
@@ -95,20 +85,8 @@ def tag_and_push():
 
     system(f"git tag {tagname} -s -F {release_filename}")
     system(f"git push --atomic origin main {tagname}")
-    return tagname
-
-
-def pypi():
-    print("--- PYPI ---------------------------------------------------------")
-    system("rm -rf dist")
-    system("uv build")
-    system("uv run --locked twine check --strict dist/*")
-    system("uv run --locked twine upload --skip-existing dist/*")
-
-
-def github_release(tagname):
-    print("--- GITHUB RELEASE -----------------------------------------------")
-    print(f"https://github.com/niklasf/python-chess/releases/new?tag={tagname}")
+    print("PyPI upload and GitHub release happen in CI, once all checks pass:")
+    print("https://github.com/niklasf/python-chess/actions")
 
 
 if __name__ == "__main__":
@@ -116,6 +94,4 @@ if __name__ == "__main__":
     test()
     check_git()
     check_changelog()
-    tagname = tag_and_push()
-    pypi()
-    github_release(tagname)
+    tag_and_push()

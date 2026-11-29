@@ -1,2 +1,3 @@
-include CHANGELOG.rst
+include CHANGELOG.md
+include CHANGELOG-v1.rst
 include LICENSE.txt
