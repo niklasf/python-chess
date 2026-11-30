@@ -99,7 +99,7 @@ _MOVETEXT_REGEX = re.compile(
         |O-O(?:-O)?
         |0-0(?:-0)?
     )
-    |(\{.*)
+    |(\{[^}]*\}?)
     |(;.*)
     |(\$[0-9]+)
     |(\()
@@ -2134,27 +2134,32 @@ def read_game(handle: TextIO, *, Visitor: Any = GameBuilder) -> Any:
             token = match.group(0)
 
             if token.startswith("{"):
-                # Consume until the end of the comment.
-                start_index = 2 if token.startswith("{ ") else 1
-                line = token[start_index:]
-
-                comment_lines = []
-                while line and "}" not in line:
-                    comment_lines.append(line)
+                comment = token[2 if token.startswith("{ ") else 1 :]
+                if comment.endswith("}"):
+                    comment = comment[:-1].removesuffix(" ")
+                else:
+                    # The comment spans multiple lines. Consume until its end.
+                    comment_lines = [comment]
                     line = handle.readline()
+                    while line and "}" not in line:
+                        comment_lines.append(line)
+                        line = handle.readline()
 
-                if line:
-                    close_index = line.find("}")
-                    end_index = close_index - 1 if close_index > 0 and line[close_index - 1] == " " else close_index
-                    comment_lines.append(line[:end_index])
-                    line = line[close_index + 1 :]
+                    if line:
+                        close_index = line.find("}")
+                        comment_lines.append(line[:close_index].removesuffix(" "))
+                        line = line[close_index + 1 :]
+
+                    comment = "".join(comment_lines)
+
+                    # Continue with the rest of the current line.
+                    fresh_line = False
 
                 if not skip_variation_depth:
-                    visitor.visit_comment("".join(comment_lines))
+                    visitor.visit_comment(comment)
 
-                # Continue with the current line.
-                fresh_line = False
-                break
+                if not fresh_line:
+                    break
             elif token == "(":
                 if skip_variation_depth:
                     skip_variation_depth += 1
