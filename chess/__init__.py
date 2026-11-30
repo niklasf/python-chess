@@ -3718,18 +3718,18 @@ class Board(BaseBoard):
             - :exc:`IllegalMoveError` if the SAN is illegal.
             - :exc:`AmbiguousMoveError` if the SAN is ambiguous.
         """
-        # Castling.
-        try:
-            if san in ["O-O", "O-O+", "O-O#", "0-0", "0-0+", "0-0#"]:
-                return next(move for move in self.generate_castling_moves() if self.is_kingside_castling(move))
-            elif san in ["O-O-O", "O-O-O+", "O-O-O#", "0-0-0", "0-0-0+", "0-0-0#"]:
-                return next(move for move in self.generate_castling_moves() if self.is_queenside_castling(move))
-        except StopIteration:
-            raise IllegalMoveError(f"illegal san: {san!r} in {self.fen()}")
-
         # Match normal moves.
         match = SAN_REGEX.match(san)
         if not match:
+            # Castling.
+            try:
+                if san in ["O-O", "O-O+", "O-O#", "0-0", "0-0+", "0-0#"]:
+                    return next(move for move in self.generate_castling_moves() if self.is_kingside_castling(move))
+                elif san in ["O-O-O", "O-O-O+", "O-O-O#", "0-0-0", "0-0-0+", "0-0-0#"]:
+                    return next(move for move in self.generate_castling_moves() if self.is_queenside_castling(move))
+            except StopIteration:
+                raise IllegalMoveError(f"illegal san: {san!r} in {self.fen()}")
+
             # Null moves.
             if san in ["--", "Z0", "0000", "@@@@"]:
                 return Move.null()
@@ -3738,28 +3738,29 @@ class Board(BaseBoard):
             else:
                 raise InvalidMoveError(f"invalid san: {san!r}")
 
+        piece_part, file_part, rank_part, to_part, promotion_part = match.groups()
+
         # Get target square. Mask our own pieces to exclude castling moves.
-        to_square = parse_square(match.group(4))
+        to_square = parse_square(to_part)
         to_mask = BB_SQUARES[to_square] & ~self.occupied_co[self.turn]
 
         # Get the promotion piece type.
-        p = match.group(5)
-        promotion = PIECE_SYMBOLS.index(p[-1].lower()) if p else None
+        promotion = PIECE_SYMBOLS.index(promotion_part[-1].lower()) if promotion_part else None
 
         # Filter by original square.
         from_mask = BB_ALL
         from_file = None
         from_rank = None
-        if match.group(2):
-            from_file = FILE_NAMES.index(match.group(2))
+        if file_part:
+            from_file = FILE_NAMES.index(file_part)
             from_mask &= BB_FILES[from_file]
-        if match.group(3):
-            from_rank = int(match.group(3)) - 1
+        if rank_part:
+            from_rank = int(rank_part) - 1
             from_mask &= BB_RANKS[from_rank]
 
         # Filter by piece type.
-        if match.group(1):
-            piece_type = PIECE_SYMBOLS.index(match.group(1).lower())
+        if piece_part:
+            piece_type = PIECE_SYMBOLS.index(piece_part.lower())
             from_mask &= self.pieces_mask(piece_type, self.turn)
         elif from_file is not None and from_rank is not None:
             # Allow fully specified moves, even if they are not pawn moves,
