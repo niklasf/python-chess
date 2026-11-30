@@ -89,7 +89,7 @@ _TAG_UNESCAPE_REGEX = re.compile(r"\\([\"\\])")
 
 _MOVETEXT_REGEX = re.compile(
     r"""
-    (
+    (?P<san>
         [NBKRQ]?[a-h]?[1-8]?[\-x]?[a-h][1-8](?:=?[nbrqkNBRQK])?
         |[PNBRQK]?@[a-h][1-8]
         |--
@@ -99,16 +99,25 @@ _MOVETEXT_REGEX = re.compile(
         |O-O(?:-O)?
         |0-0(?:-0)?
     )
-    |(\{[^}]*\}?)
-    |(;.*)
-    |(\$[0-9]+)
-    |(\()
-    |(\))
-    |(\*|1-0|0-1|1/2-1/2)
-    |([\?!]{1,2})
+    |(?P<comment>\{[^}]*\}?)
+    |(?P<rest_of_line_comment>;.*)
+    |(?P<nag>\$[0-9]+)
+    |(?P<begin_variation>\()
+    |(?P<end_variation>\))
+    |(?P<result>\*|1-0|0-1|1/2-1/2)
+    |(?P<suffix_annotation>[\?!]{1,2})
     """,
     re.DOTALL | re.VERBOSE,
 )
+
+_SUFFIX_ANNOTATION_NAGS = {
+    "?": NAG_MISTAKE,
+    "??": NAG_BLUNDER,
+    "!": NAG_GOOD_MOVE,
+    "!!": NAG_BRILLIANT_MOVE,
+    "!?": NAG_SPECULATIVE_MOVE,
+    "?!": NAG_DUBIOUS_MOVE,
+}
 
 _SKIP_MOVETEXT_REGEX = re.compile(r""";|\{|\}""")
 
@@ -2132,8 +2141,9 @@ def read_game(handle: TextIO, *, Visitor: Any = GameBuilder) -> Any:
 
         for match in _MOVETEXT_REGEX.finditer(line):
             token = match.group(0)
+            token_type = match.lastgroup
 
-            if token.startswith("{"):
+            if token_type == "comment":
                 comment = token[2 if token.startswith("{ ") else 1 :]
                 if comment.endswith("}"):
                     comment = comment[:-1].removesuffix(" ")
@@ -2160,7 +2170,7 @@ def read_game(handle: TextIO, *, Visitor: Any = GameBuilder) -> Any:
 
                 if not fresh_line:
                     break
-            elif token == "(":
+            elif token_type == "begin_variation":
                 if skip_variation_depth:
                     skip_variation_depth += 1
                 elif board_stack[-1].move_stack:
@@ -2171,7 +2181,7 @@ def read_game(handle: TextIO, *, Visitor: Any = GameBuilder) -> Any:
                         board = board_stack[-1].copy()
                         board.pop()
                         board_stack.append(board)
-            elif token == ")":
+            elif token_type == "end_variation":
                 if skip_variation_depth == 1:
                     # After an error in the mainline, ignore the unmatched
                     # closing bracket and keep skipping.
@@ -2185,33 +2195,13 @@ def read_game(handle: TextIO, *, Visitor: Any = GameBuilder) -> Any:
                 elif len(board_stack) > 1:
                     visitor.end_variation()
                     board_stack.pop()
-            elif (
-                token in ["1-0", "0-1", "1/2-1/2", "*"]
-                and len(board_stack) == 1
-                and (not skip_variation_depth or (skip_after_error and skip_variation_depth == 1))
-            ):
+            elif token_type == "result" and len(board_stack) == 1 and (not skip_variation_depth or (skip_after_error and skip_variation_depth == 1)):
                 visitor.visit_result(token)
             elif skip_variation_depth:
                 continue
-            elif token.startswith(";"):
-                break
-            elif token.startswith("$"):
-                # Found a NAG.
-                visitor.visit_nag(int(token[1:]))
-            elif token == "?":
-                visitor.visit_nag(NAG_MISTAKE)
-            elif token == "??":
-                visitor.visit_nag(NAG_BLUNDER)
-            elif token == "!":
-                visitor.visit_nag(NAG_GOOD_MOVE)
-            elif token == "!!":
-                visitor.visit_nag(NAG_BRILLIANT_MOVE)
-            elif token == "!?":
-                visitor.visit_nag(NAG_SPECULATIVE_MOVE)
-            elif token == "?!":
-                visitor.visit_nag(NAG_DUBIOUS_MOVE)
-            else:
-                # Parse SAN tokens.
+            elif token_type == "san" or token_type == "result":
+                # Parse SAN tokens. Result tokens are not valid in variations
+                # and will be reported as invalid SAN.
                 if visitor.begin_parse_san(board_stack[-1], token) is not SKIP:
                     try:
                         move = board_stack[-1].parse_san(token)
@@ -2223,6 +2213,12 @@ def read_game(handle: TextIO, *, Visitor: Any = GameBuilder) -> Any:
                         visitor.visit_move(board_stack[-1], move)
                         board_stack[-1].push(move)
                 visitor.visit_board(board_stack[-1])
+            elif token_type == "rest_of_line_comment":
+                break
+            elif token_type == "nag":
+                visitor.visit_nag(int(token[1:]))
+            else:
+                visitor.visit_nag(_SUFFIX_ANNOTATION_NAGS[token])
 
         if fresh_line:
             line = handle.readline()
