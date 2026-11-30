@@ -311,6 +311,8 @@ SQUARES: list[Square] = list(range(64))
 
 SQUARE_NAMES = [f + r for r in RANK_NAMES for f in FILE_NAMES]
 
+_SQUARES_BY_NAME = {name: square for square, name in enumerate(SQUARE_NAMES)}
+
 
 def parse_square(name: str) -> Square:
     """
@@ -319,7 +321,10 @@ def parse_square(name: str) -> Square:
 
     :raises: :exc:`ValueError` if the square name is invalid.
     """
-    return SQUARE_NAMES.index(name)
+    try:
+        return _SQUARES_BY_NAME[name]
+    except KeyError:
+        raise ValueError(f"invalid square name: {name!r}")
 
 
 def square_name(square: Square) -> str:
@@ -3734,7 +3739,7 @@ class Board(BaseBoard):
                 raise InvalidMoveError(f"invalid san: {san!r}")
 
         # Get target square. Mask our own pieces to exclude castling moves.
-        to_square = SQUARE_NAMES.index(match.group(4))
+        to_square = parse_square(match.group(4))
         to_mask = BB_SQUARES[to_square] & ~self.occupied_co[self.turn]
 
         # Get the promotion piece type.
