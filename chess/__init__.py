@@ -4337,28 +4337,25 @@ class Board(BaseBoard):
         return any(self.attackers_mask(not self.turn, sq, occupied) for sq in scan_reversed(path))
 
     def generate_castling_moves(self, from_mask: Bitboard = BB_ALL, to_mask: Bitboard = BB_ALL) -> Iterator[Move]:
-        if self.is_variant_end():
+        backrank = BB_RANK_1 if self.turn == WHITE else BB_RANK_8
+        candidates = self.clean_castling_rights() & backrank & to_mask
+        if not candidates or self.is_variant_end():
             return
 
-        backrank = BB_RANK_1 if self.turn == WHITE else BB_RANK_8
         king = self.occupied_co[self.turn] & self.kings & ~self._effective_promoted() & backrank & from_mask
         king &= -king
         if not king:
             return
+        king_square = msb(king)
 
-        bb_c = BB_FILE_C & backrank
-        bb_d = BB_FILE_D & backrank
-        bb_f = BB_FILE_F & backrank
-        bb_g = BB_FILE_G & backrank
-
-        for candidate in scan_reversed(self.clean_castling_rights() & backrank & to_mask):
+        for candidate in scan_reversed(candidates):
             rook = BB_SQUARES[candidate]
 
             a_side = rook < king
-            king_to = bb_c if a_side else bb_g
-            rook_to = bb_d if a_side else bb_f
+            king_to = backrank & (BB_FILE_C if a_side else BB_FILE_G)
+            rook_to = backrank & (BB_FILE_D if a_side else BB_FILE_F)
 
-            king_path = between(msb(king), msb(king_to))
+            king_path = between(king_square, msb(king_to))
             rook_path = between(candidate, msb(rook_to))
 
             if not (
@@ -4366,7 +4363,7 @@ class Board(BaseBoard):
                 or self._attacked_for_king(king_path | king, self.occupied ^ king)
                 or self._attacked_for_king(king_to, self.occupied ^ king ^ rook ^ rook_to)
             ):
-                yield self._from_chess960(self.chess960, msb(king), candidate)
+                yield self._from_chess960(self.chess960, king_square, candidate)
 
     def _from_chess960(self, chess960: bool, from_square: Square, to_square: Square, promotion: PieceType | None = None, drop: PieceType | None = None) -> Move:
         if not chess960 and promotion is None and drop is None:
