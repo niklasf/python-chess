@@ -4306,13 +4306,19 @@ class Board(BaseBoard):
             blockers = self._slider_blockers(king)
             checkers = self.attackers_mask(not self.turn, king)
             if checkers:
-                for move in self._generate_evasions(king, checkers, from_mask, to_mask):
-                    if self._is_safe(king, blockers, move):
-                        yield move
+                moves = self._generate_evasions(king, checkers, from_mask, to_mask)
             else:
-                for move in self.generate_pseudo_legal_moves(from_mask, to_mask):
-                    if self._is_safe(king, blockers, move):
-                        yield move
+                moves = self.generate_pseudo_legal_moves(from_mask, to_mask)
+
+            # Only moves of the king, moves of pinned pieces and en passant
+            # captures can expose the king.
+            delicate = kings | blockers
+            if self.ep_square:
+                delicate |= BB_PAWN_ATTACKS[not self.turn][self.ep_square] & self.pawns
+
+            for move in moves:
+                if not delicate & BB_SQUARES[move.from_square] or self._is_safe(king, blockers, move):
+                    yield move
         else:
             yield from self.generate_pseudo_legal_moves(from_mask, to_mask)
 
