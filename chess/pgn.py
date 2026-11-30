@@ -570,23 +570,42 @@ class GameNode(abc.ABC):
     variations: list[ChildNode]
     """A list of child nodes."""
 
-    comments: list[str]
-    """
-    Comments that go behind the move leading to this node. Comments
-    that occur before any moves are assigned to the root node.
-    """
-
-    nags: set[int]
-    """
-    A set of NAGs as integers, going behind the move leading to this node.
-    NAGs that occur before any moves are assigned to the root node, where
-    they annotate the starting position.
-    """
-
     def __init__(self, *, comment: str | list[str] = "", nags: Iterable[int] = []) -> None:
         self.variations = []
-        self.comments = _standardize_comments(comment)
-        self.nags = set(nags)
+
+        # Most nodes have no comments and no NAGs. The containers are created
+        # when first needed.
+        self._comments: list[str] | None = _standardize_comments(comment) if comment else None
+        self._nags: set[int] | None = set(nags) if nags else None
+
+    @property
+    def comments(self) -> list[str]:
+        """
+        Comments that go behind the move leading to this node. Comments
+        that occur before any moves are assigned to the root node.
+        """
+        if self._comments is None:
+            self._comments = []
+        return self._comments
+
+    @comments.setter
+    def comments(self, comments: list[str]) -> None:
+        self._comments = comments
+
+    @property
+    def nags(self) -> set[int]:
+        """
+        A set of NAGs as integers, going behind the move leading to this node.
+        NAGs that occur before any moves are assigned to the root node, where
+        they annotate the starting position.
+        """
+        if self._nags is None:
+            self._nags = set()
+        return self._nags
+
+    @nags.setter
+    def nags(self, nags: set[int]) -> None:
+        self._nags = nags
 
     @property
     @abc.abstractmethod
@@ -1020,28 +1039,6 @@ class ChildNode(GameNode):
     Extends :class:`~chess.pgn.GameNode`.
     """
 
-    starting_comments: list[str]
-    """
-    Comments that go before the move leading to this node.
-
-    Starting comments can be set on any node, but in PGN they can only be
-    told apart at the start of a variation (see
-    :func:`~chess.pgn.GameNode.starts_variation()`). Elsewhere they are
-    written before the move, but when the PGN is read again, they become
-    :data:`~chess.pgn.GameNode.comments` of the parent node.
-    """
-
-    starting_nags: set[int]
-    """
-    A set of NAGs as integers, going before the move leading to this node,
-    like ``$142`` (better is) in ``( $142 1... c5 )``.
-
-    Round trips through PGN like
-    :data:`~chess.pgn.ChildNode.starting_comments`: Exactly at the start of
-    a variation, otherwise they become
-    :data:`~chess.pgn.GameNode.nags` of the parent node.
-    """
-
     def __init__(
         self,
         parent: GameNode,
@@ -1057,8 +1054,46 @@ class ChildNode(GameNode):
         self._move = move
         self.parent.variations.append(self)
 
-        self.starting_comments = _standardize_comments(starting_comment)
-        self.starting_nags = set(starting_nags)
+        self._starting_comments: list[str] | None = _standardize_comments(starting_comment) if starting_comment else None
+        self._starting_nags: set[int] | None = set(starting_nags) if starting_nags else None
+
+    @property
+    def starting_comments(self) -> list[str]:
+        """
+        Comments that go before the move leading to this node.
+
+        Starting comments can be set on any node, but in PGN they can only be
+        told apart at the start of a variation (see
+        :func:`~chess.pgn.GameNode.starts_variation()`). Elsewhere they are
+        written before the move, but when the PGN is read again, they become
+        :data:`~chess.pgn.GameNode.comments` of the parent node.
+        """
+        if self._starting_comments is None:
+            self._starting_comments = []
+        return self._starting_comments
+
+    @starting_comments.setter
+    def starting_comments(self, starting_comments: list[str]) -> None:
+        self._starting_comments = starting_comments
+
+    @property
+    def starting_nags(self) -> set[int]:
+        """
+        A set of NAGs as integers, going before the move leading to this node,
+        like ``$142`` (better is) in ``( $142 1... c5 )``.
+
+        Round trips through PGN like
+        :data:`~chess.pgn.ChildNode.starting_comments`: Exactly at the start of
+        a variation, otherwise they become
+        :data:`~chess.pgn.GameNode.nags` of the parent node.
+        """
+        if self._starting_nags is None:
+            self._starting_nags = set()
+        return self._starting_nags
+
+    @starting_nags.setter
+    def starting_nags(self, starting_nags: set[int]) -> None:
+        self._starting_nags = starting_nags
 
     @property
     @override
@@ -1129,11 +1164,12 @@ class ChildNode(GameNode):
         return typing.cast(ChildNode, super().end())
 
     def _accept_node(self, parent_board: chess.Board, visitor: BaseVisitor[ResultT]) -> None:
-        if self.starting_comments:
-            visitor.visit_comment(self.starting_comments)
+        if self._starting_comments:
+            visitor.visit_comment(self._starting_comments)
 
-        for nag in sorted(self.starting_nags):
-            visitor.visit_nag(nag)
+        if self._starting_nags:
+            for nag in sorted(self._starting_nags):
+                visitor.visit_nag(nag)
 
         visitor.visit_move(parent_board, self.move)
 
@@ -1141,11 +1177,12 @@ class ChildNode(GameNode):
         visitor.visit_board(parent_board)
         parent_board.pop()
 
-        for nag in sorted(self.nags):
-            visitor.visit_nag(nag)
+        if self._nags:
+            for nag in sorted(self._nags):
+                visitor.visit_nag(nag)
 
-        if self.comments:
-            visitor.visit_comment(self.comments)
+        if self._comments:
+            visitor.visit_comment(self._comments)
 
     def _accept(self, parent_board: chess.Board, visitor: BaseVisitor[ResultT], *, sidelines: bool = True) -> None:
         stack = [_AcceptFrame(self, sidelines=sidelines)]
@@ -1288,11 +1325,12 @@ class Game(GameNode):
                 board = self.board()
                 visitor.visit_board(board)
 
-                for nag in sorted(self.nags):
-                    visitor.visit_nag(nag)
+                if self._nags:
+                    for nag in sorted(self._nags):
+                        visitor.visit_nag(nag)
 
-                if self.comments:
-                    visitor.visit_comment(self.comments)
+                if self._comments:
+                    visitor.visit_comment(self._comments)
 
                 if self.variations:
                     self.variations[0]._accept(board, visitor)
@@ -1661,10 +1699,12 @@ class GameBuilder(BaseVisitor[GameT]):
     def visit_move(self, board: chess.Board, move: chess.Move) -> None:
         frame = self.variation_stack[-1]
         frame.node = frame.node.add_variation(move)
-        frame.node.starting_comments = frame.starting_comments
-        frame.node.starting_nags = frame.starting_nags
-        frame.starting_comments = []
-        frame.starting_nags = set()
+        if frame.starting_comments:
+            frame.node.starting_comments = frame.starting_comments
+            frame.starting_comments = []
+        if frame.starting_nags:
+            frame.node.starting_nags = frame.starting_nags
+            frame.starting_nags = set()
         frame.in_variation = True
 
     @override
