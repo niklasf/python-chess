@@ -2177,14 +2177,28 @@ class Board(BaseBoard):
         self.clear_stack()
 
     def generate_pseudo_legal_moves(self, from_mask: Bitboard = BB_ALL, to_mask: Bitboard = BB_ALL) -> Iterator[Move]:
+        return self._generate_moves(from_mask, to_mask)
+
+    def _generate_moves(self, from_mask: Bitboard, to_mask: Bitboard, king: Square | None = None, blockers: Bitboard = BB_EMPTY) -> Iterator[Move]:
+        # Generates pseudo-legal moves. If a king (that is not in check) and
+        # its slider blockers are given, generates only the legal moves.
         our_pieces = self.occupied_co[self.turn]
 
         # Generate piece moves.
         non_pawns = our_pieces & ~self.pawns & from_mask
         for from_square in scan_reversed(non_pawns):
             moves = self.attacks_mask(from_square) & ~our_pieces & to_mask
-            for to_square in scan_reversed(moves):
-                yield Move(from_square, to_square)
+            if from_square == king:
+                # The king must not step onto attacked squares.
+                for to_square in scan_reversed(moves):
+                    if not self.attackers_mask(not self.turn, to_square):
+                        yield Move(from_square, to_square)
+            else:
+                if king is not None and blockers & BB_SQUARES[from_square]:
+                    # Pinned pieces must stay aligned with the king.
+                    moves &= ray(king, from_square)
+                for to_square in scan_reversed(moves):
+                    yield Move(from_square, to_square)
 
         # Generate castling moves.
         if from_mask & self.kings:
@@ -2203,7 +2217,10 @@ class Board(BaseBoard):
             capturers = pawns & (shift_up_left(targets) | shift_up_right(targets))
 
         for from_square in scan_reversed(capturers):
-            for to_square in scan_reversed(BB_PAWN_ATTACKS[self.turn][from_square] & targets):
+            moves = BB_PAWN_ATTACKS[self.turn][from_square] & targets
+            if king is not None and blockers & BB_SQUARES[from_square]:
+                moves &= ray(king, from_square)
+            for to_square in scan_reversed(moves):
                 if BB_SQUARES[to_square] & BB_BACKRANKS:
                     yield Move(from_square, to_square, QUEEN)
                     yield Move(from_square, to_square, ROOK)
@@ -2211,6 +2228,10 @@ class Board(BaseBoard):
                     yield Move(from_square, to_square, KNIGHT)
                 else:
                     yield Move(from_square, to_square)
+
+        # Pinned pawns can advance only if they stay aligned with the king.
+        if king is not None:
+            pawns &= ~blockers | BB_FILES[square_file(king)]
 
         # Prepare pawn advance generation.
         if self.turn == WHITE:
@@ -2242,7 +2263,9 @@ class Board(BaseBoard):
 
         # Generate en passant captures.
         if self.ep_square:
-            yield from self.generate_pseudo_legal_ep(from_mask, to_mask)
+            for move in self.generate_pseudo_legal_ep(from_mask, to_mask):
+                if king is None or self._is_safe(king, blockers, move):
+                    yield move
 
     def generate_pseudo_legal_ep(self, from_mask: Bitboard = BB_ALL, to_mask: Bitboard = BB_ALL) -> Iterator[Move]:
         if not self.ep_square or not BB_SQUARES[self.ep_square] & to_mask:
@@ -4315,19 +4338,17 @@ class Board(BaseBoard):
             blockers = self._slider_blockers(king)
             checkers = self.attackers_mask(not self.turn, king)
             if checkers:
-                moves = self._generate_evasions(king, checkers, from_mask, to_mask)
+                # Only moves of the king, moves of pinned pieces and en passant
+                # captures can expose the king.
+                delicate = kings | blockers
+                if self.ep_square:
+                    delicate |= BB_PAWN_ATTACKS[not self.turn][self.ep_square] & self.pawns
+
+                for move in self._generate_evasions(king, checkers, from_mask, to_mask):
+                    if not delicate & BB_SQUARES[move.from_square] or self._is_safe(king, blockers, move):
+                        yield move
             else:
-                moves = self.generate_pseudo_legal_moves(from_mask, to_mask)
-
-            # Only moves of the king, moves of pinned pieces and en passant
-            # captures can expose the king.
-            delicate = kings | blockers
-            if self.ep_square:
-                delicate |= BB_PAWN_ATTACKS[not self.turn][self.ep_square] & self.pawns
-
-            for move in moves:
-                if not delicate & BB_SQUARES[move.from_square] or self._is_safe(king, blockers, move):
-                    yield move
+                yield from self._generate_moves(from_mask, to_mask, king, blockers)
         else:
             yield from self.generate_pseudo_legal_moves(from_mask, to_mask)
 
