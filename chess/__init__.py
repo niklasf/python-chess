@@ -2191,12 +2191,15 @@ class Board(BaseBoard):
             return
 
         # Generate pawn captures.
-        capturers = pawns
-        for from_square in scan_reversed(capturers):
-            targets = BB_PAWN_ATTACKS[self.turn][from_square] & self.occupied_co[not self.turn] & to_mask
+        targets = self.occupied_co[not self.turn] & to_mask
+        if self.turn == WHITE:
+            capturers = pawns & (shift_down_left(targets) | shift_down_right(targets))
+        else:
+            capturers = pawns & (shift_up_left(targets) | shift_up_right(targets))
 
-            for to_square in scan_reversed(targets):
-                if square_rank(to_square) in [RANK_1, RANK_8]:
+        for from_square in scan_reversed(capturers):
+            for to_square in scan_reversed(BB_PAWN_ATTACKS[self.turn][from_square] & targets):
+                if BB_SQUARES[to_square] & BB_BACKRANKS:
                     yield Move(from_square, to_square, QUEEN)
                     yield Move(from_square, to_square, ROOK)
                     yield Move(from_square, to_square, BISHOP)
@@ -2219,7 +2222,7 @@ class Board(BaseBoard):
         for to_square in scan_reversed(single_moves):
             from_square = to_square + (8 if self.turn == BLACK else -8)
 
-            if square_rank(to_square) in [RANK_1, RANK_8]:
+            if BB_SQUARES[to_square] & BB_BACKRANKS:
                 yield Move(from_square, to_square, QUEEN)
                 yield Move(from_square, to_square, ROOK)
                 yield Move(from_square, to_square, BISHOP)
