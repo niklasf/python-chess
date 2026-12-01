@@ -46,6 +46,7 @@ docs = [
 typing = [
     "mypy~=2.4",
     "pyright~=1.1.414",
+    "ty~=1.0",
 ]
 lint = [
     "ruff~=0.17.6",

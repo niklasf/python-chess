@@ -4,7 +4,6 @@
 
 import asyncio
 import argparse
-import itertools
 import logging
 import typing
 
@@ -92,7 +91,7 @@ async def main() -> None:
     engine_group.add_argument("-u", "--uci", help="The UCI engine under test.")
     engine_group.add_argument("-x", "--xboard", help="The XBoard engine under test.")
 
-    parser.add_argument("epd", nargs="+", type=argparse.FileType("r"), help="EPD test suite(s).")
+    parser.add_argument("epd", nargs="+", help="EPD test suite(s).")
     parser.add_argument("-v", "--variant", default="standard", help="Use a non-standard chess variant.")
     parser.add_argument("-t", "--threads", default=1, type=int, help="Threads for use by the UCI engine.")
     parser.add_argument("-m", "--movetime", default=1.0, type=float, help="Time to move in seconds.")
@@ -130,16 +129,18 @@ async def main() -> None:
     score = 0.0
     count = 0
 
-    for epd in itertools.chain(*args.epd):
-        # Skip comments and empty lines.
-        epd = epd.strip()
-        if not epd or epd.startswith("#") or epd.startswith("%"):
-            print(epd.rstrip())
-            continue
+    for epd_path in args.epd:
+        with open(epd_path) as epd_file:
+            for epd in epd_file:
+                # Skip comments and empty lines.
+                epd = epd.strip()
+                if not epd or epd.startswith("#") or epd.startswith("%"):
+                    print(epd.rstrip())
+                    continue
 
-        # Run the actual test.
-        score += await args.test_epd(engine, epd, VariantBoard, args.movetime)
-        count += 1
+                # Run the actual test.
+                score += await args.test_epd(engine, epd, VariantBoard, args.movetime)
+                count += 1
 
     await engine.quit()
 

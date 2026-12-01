@@ -11,7 +11,7 @@ import struct
 import sys
 import threading
 from typing import Any, NamedTuple
-from collections.abc import Iterator
+from collections.abc import Generator
 from types import TracebackType
 from typing import TypeAlias
 
@@ -3420,7 +3420,7 @@ class Tablebase:
             return self._probe_impl(cfg, cboard, hmc, ep, 0)
 
     @contextlib.contextmanager
-    def _reading(self) -> Iterator[None]:
+    def _reading(self) -> Generator[None]:
         with self._read_condition:
             self._read_count += 1
         try:

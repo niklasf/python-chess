@@ -46,7 +46,7 @@ class ByColor(Protocol[_T]):
     def __iter__(self) -> Iterator[_T]: ...
 
 
-COLOR_NAMES: ByColor[ColorName] = typing.cast(list[ColorName], ["black", "white"])
+COLOR_NAMES: ByColor[ColorName] = typing.cast(list[ColorName], ["black", "white"])  # ty: ignore[redundant-cast]  # needed by mypy
 
 PieceType: TypeAlias = int
 PAWN: PieceType = 1

@@ -67,6 +67,8 @@ jobs:
       - run: uv run --no-dev --group typing mypy --strict examples/**/*.py
       - run: uv run --no-dev --group typing pyright chess
       - run: uv run --no-dev --group typing pyright examples/**/*.py
+      - run: uv run --no-dev --group typing ty check --error-on-warning chess
+      - run: uv run --no-dev --group typing ty check --error-on-warning examples
       - run: uv run --no-dev --group typing pyright --verifytypes chess
         env:
           PYTHONPATH: .
@@ -88,6 +90,7 @@ jobs:
           python-version: "3.14"
       - run: uv run --no-dev --group fuzz --group typing mypy --strict fuzz/*.py
       - run: uv run --no-dev --group fuzz --group typing pyright fuzz/*.py
+      - run: uv run --no-dev --group fuzz --group typing ty check --error-on-warning fuzz
       - run: |
           for target in engine epd fen packed pgn; do
             echo "::group::$target"

@@ -114,7 +114,7 @@ def main(perft_file: TextIO, VariantBoard: type[chess.Board], perft_f: Callable[
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("perft", nargs="+", type=argparse.FileType("r"), help="Perft test suite(s)")
+    parser.add_argument("perft", nargs="+", help="Perft test suite(s)")
     parser.add_argument("--max-depth", type=int, help="Skip deeper perft tests")
     parser.add_argument("--max-nodes", type=int, default=1000000, help="Skip larger perft tests. Defaults to 1000000")
     parser.add_argument("-v", "--variant", default="standard", help="Use a non-standard chess variant")
@@ -129,6 +129,7 @@ if __name__ == "__main__":
         pool = multiprocessing.Pool(args.threads)
         perft_f = functools.partial(parallel_perft, pool)
 
-    for perft_file in args.perft:
-        print("###", perft_file.name)
-        main(perft_file, VariantBoard, perft_f, args.max_depth, args.max_nodes)
+    for perft_path in args.perft:
+        print("###", perft_path)
+        with open(perft_path) as perft_file:
+            main(perft_file, VariantBoard, perft_f, args.max_depth, args.max_nodes)

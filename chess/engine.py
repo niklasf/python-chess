@@ -512,14 +512,14 @@ class Score(abc.ABC):
     @abc.abstractmethod
     def __abs__(self) -> Score: ...
 
-    def _score_tuple(self) -> tuple[bool, bool, bool, int, int | None]:
+    def _score_tuple(self) -> tuple[bool, bool, bool, int, int]:
         mate = self.mate()
         return (
             isinstance(self, MateGivenType),
             mate is not None and mate > 0,
             mate is None,
             -(mate or 0),
-            self.score(),
+            self.score() or 0,
         )
 
     def __eq__(self, other: object) -> bool:
@@ -1702,11 +1702,8 @@ class UciProtocol(Protocol):
             builder.append("infinite")
         if root_moves is not None:
             builder.append("searchmoves")
-            if root_moves:
-                builder.extend(move.uci() for move in root_moves)
-            else:
-                # Work around searchmoves followed by nothing.
-                builder.append("0000")
+            # Work around searchmoves followed by nothing.
+            builder.extend([move.uci() for move in root_moves] or ["0000"])
         self.send_line(" ".join(builder))
 
     async def play(
