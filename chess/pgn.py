@@ -576,7 +576,7 @@ class GameNode(abc.ABC):
         # Most nodes have no comments and no NAGs. The containers are created
         # when first needed.
         self._comments: list[str] | None = _standardize_comments(comment) if comment else None
-        self._nags: set[int] | None = set(nags) if nags else None
+        self._nags: set[int] | None = set(nags) if nags else None  # ty: ignore[truthiness-test-of-iterable]
 
     @property
     def comments(self) -> list[str]:
@@ -1055,7 +1055,7 @@ class ChildNode(GameNode):
         self.parent.variations.append(self)
 
         self._starting_comments: list[str] | None = _standardize_comments(starting_comment) if starting_comment else None
-        self._starting_nags: set[int] | None = set(starting_nags) if starting_nags else None
+        self._starting_nags: set[int] | None = set(starting_nags) if starting_nags else None  # ty: ignore[truthiness-test-of-iterable]
 
     @property
     def starting_comments(self) -> list[str]:
