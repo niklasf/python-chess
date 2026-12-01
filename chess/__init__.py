@@ -4824,7 +4824,7 @@ class SquareSet:
         for other in others:
             self |= other
 
-    def __ior__(self, other: IntoSquareSet) -> SquareSet:
+    def __ior__(self, other: IntoSquareSet) -> Self:
         self.mask |= SquareSet(other).mask
         return self
 
@@ -4832,21 +4832,21 @@ class SquareSet:
         for other in others:
             self &= other
 
-    def __iand__(self, other: IntoSquareSet) -> SquareSet:
+    def __iand__(self, other: IntoSquareSet) -> Self:
         self.mask &= SquareSet(other).mask
         return self
 
     def difference_update(self, other: IntoSquareSet) -> None:
         self -= other
 
-    def __isub__(self, other: IntoSquareSet) -> SquareSet:
+    def __isub__(self, other: IntoSquareSet) -> Self:
         self.mask &= ~SquareSet(other).mask
         return self
 
     def symmetric_difference_update(self, other: IntoSquareSet) -> None:
         self ^= other
 
-    def __ixor__(self, other: IntoSquareSet) -> SquareSet:
+    def __ixor__(self, other: IntoSquareSet) -> Self:
         self.mask ^= SquareSet(other).mask
         return self
 
@@ -4911,11 +4911,11 @@ class SquareSet:
     def __rshift__(self, shift: int) -> SquareSet:
         return SquareSet(self.mask >> shift)
 
-    def __ilshift__(self, shift: int) -> SquareSet:
+    def __ilshift__(self, shift: int) -> Self:
         self.mask = (self.mask << shift) & BB_ALL
         return self
 
-    def __irshift__(self, shift: int) -> SquareSet:
+    def __irshift__(self, shift: int) -> Self:
         self.mask >>= shift
         return self
 
