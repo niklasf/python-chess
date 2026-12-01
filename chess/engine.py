@@ -142,7 +142,7 @@ class Option:
         elif self.type == "spin":
             try:
                 value = int(value)  # type: ignore
-            except ValueError:
+            except (TypeError, ValueError):
                 raise EngineError(f"expected integer for spin option {self.name!r}, got: {value!r}")
             if self.min is not None and value < self.min:
                 raise EngineError(f"expected value for option {self.name!r} to be at least {self.min}, got: {value}")
