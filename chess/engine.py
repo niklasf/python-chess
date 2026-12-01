@@ -977,7 +977,7 @@ class Protocol(asyncio.SubprocessProtocol, metaclass=abc.ABCMeta):
 
     def connection_made(self, transport: asyncio.BaseTransport) -> None:
         # SubprocessTransport expected, but not checked to allow duck typing.
-        self.transport = transport  # type: ignore
+        self.transport = typing.cast(asyncio.SubprocessTransport, transport)
         LOGGER.debug("%s: Connection made", self)
 
     def connection_lost(self, exc: Exception | None) -> None:
@@ -1007,7 +1007,7 @@ class Protocol(asyncio.SubprocessProtocol, metaclass=abc.ABCMeta):
         stdin.write((line + "\n").encode("utf-8"))  # type: ignore
 
     def pipe_data_received(self, fd: int, data: bytes | str) -> None:
-        self.buffer[fd].extend(data)  # type: ignore
+        self.buffer[fd].extend(typing.cast(bytes, data))
         while b"\n" in self.buffer[fd]:
             line_bytes, self.buffer[fd] = self.buffer[fd].split(b"\n", 1)
             if line_bytes.endswith(b"\r"):
