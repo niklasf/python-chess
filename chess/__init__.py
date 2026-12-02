@@ -612,11 +612,8 @@ popcount: Callable[[Bitboard], int] = int.bit_count
 
 def flip_vertical(bb: Bitboard) -> Bitboard:
     """Flips the bitboard vertically, e.g., a1 ↔ a8."""
-    # https://www.chessprogramming.org/Flipping_Mirroring_and_Rotating#FlipVertically
-    bb = ((bb >> 8) & 0x00FF_00FF_00FF_00FF) | ((bb & 0x00FF_00FF_00FF_00FF) << 8)
-    bb = ((bb >> 16) & 0x0000_FFFF_0000_FFFF) | ((bb & 0x0000_FFFF_0000_FFFF) << 16)
-    bb = (bb >> 32) | ((bb & 0x0000_0000_FFFF_FFFF) << 32)
-    return bb
+    # https://chessprogramming.org/Flipping_Mirroring_and_Rotating#FlipVertically
+    return int.from_bytes(int(bb).to_bytes(8, "little"), "big")
 
 
 def flip_horizontal(bb: Bitboard) -> Bitboard:
