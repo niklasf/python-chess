@@ -29,7 +29,7 @@ def check_git():
 def test():
     print("--- TEST ---------------------------------------------------------")
     for python in ["3.11", "3.12", "3.13", "3.14", "3.15", "3.16"]:
-        system(f"uv run --locked --isolated --no-dev --python {python} python test.py")
+        system(f"uv run --locked --isolated --no-dev --python {python} python -m unittest")
         system(f"uv run --locked --isolated --no-dev --python {python} python -m doctest README.rst")
 
 

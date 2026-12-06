@@ -30,7 +30,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: .github/workflows/setup-${{ matrix.os }}.sh
         shell: bash
-      - run: uv run --no-dev python test.py -v
+      - run: uv run --no-dev python -m unittest -v
   perft:
     runs-on: ubuntu-latest
     steps:
