@@ -1,14 +1,17 @@
 # Changelog for python-chess
 
-## v2.0.0rc1
+## v2.0.0 (6th Dec 2026)
 
 This is the first release with unforced breaking changes in years,
 but incremental changes instead of a sweeping refactor.
 The migration can be almost completely driven by type checking.
 
+It also brings modest peformance improvements for move generation and
+PGN parsing, around ~25%.
+
 (I do think exploring larger refactorings could be useful in the future,
-especially to move towards some optional native code. Separately, also
-bindings to native libraries.)
+especially to move towards some optional native code, or full bindings to
+native libraries.)
 
 ### Breaking changes not caught statically
 

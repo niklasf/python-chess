@@ -39,7 +39,7 @@ def check_changelog():
         changelog = changelog_file.read().splitlines()
 
     heading = f"## v{chess.__version__}"
-    if heading not in changelog:
+    if not any(line.startswith(heading) for line in changelog):
         print(f"Not found: {heading}")
         sys.exit(1)
 

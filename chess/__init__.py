@@ -11,7 +11,7 @@ __author__ = "Niklas Fiekas"
 
 __email__ = "niklas.fiekas@backscattering.de"
 
-__version__ = "2.0.0rc1"
+__version__ = "2.0.0"
 
 import collections
 import copy

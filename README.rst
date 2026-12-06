@@ -342,13 +342,16 @@ Some interesting applications:
 |     :target: https://github.com/trevorbayless/cli-chess                                              | A highly customizable way to play chess in your terminal                                     |
 +------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------+
 
-Prior art
----------
+Acknowledgements
+----------------
 
 Thanks to the Stockfish authors and thanks to Sam Tannous for publishing his
 approach to `avoid rotated bitboards with direct lookup (PDF) <http://arxiv.org/pdf/0704.3773.pdf>`_
 alongside his GPL2+ engine `Shatranj <https://github.com/stannous/shatranj>`_.
 Some move generation ideas are taken from these sources.
+
+Thanks to Bojun Guo for contributing the
+`ChessTB <https://noobpwnftw.github.io/chesstb/>`_ probing code.
 
 Thanks to Ronald de Man for his
 `Syzygy endgame tablebases <https://github.com/syzygy1/tb>`_.
