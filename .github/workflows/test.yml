@@ -129,7 +129,7 @@ jobs:
         run: test "$GITHUB_REF_NAME" = "v$(uv run --no-dev python -c 'import chess; print(chess.__version__)')"
       - name: Extract release notes from changelog
         run: |
-          awk -v ver="$GITHUB_REF_NAME" '$0 == "## " ver { flag = 1; next } /^## / { flag = 0 } flag' CHANGELOG.md > release-notes.md
+          awk -v ver="$GITHUB_REF_NAME" '$0 == "## " ver || index($0, "## " ver " (") == 1 { flag = 1; next } /^## / { flag = 0 } flag' CHANGELOG.md > release-notes.md
           grep -q . release-notes.md
       - run: uv build
       - run: uv run twine check --strict dist/*

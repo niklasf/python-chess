@@ -39,7 +39,7 @@ def check_changelog():
         changelog = changelog_file.read().splitlines()
 
     heading = f"## v{chess.__version__}"
-    if not any(line.startswith(heading) for line in changelog):
+    if not any(line == heading or line.startswith(f"{heading} (") for line in changelog):
         print(f"Not found: {heading}")
         sys.exit(1)
 
@@ -64,7 +64,7 @@ def tag_and_push():
             release_txt.write(headline + os.linesep)
 
             for line in changelog_file:
-                if line.rstrip() == f"## {tagname}":
+                if line.rstrip() == f"## {tagname}" or line.startswith(f"## {tagname} ("):
                     in_section = True
                 elif line.startswith("## "):
                     in_section = False
