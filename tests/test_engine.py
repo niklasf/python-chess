@@ -806,6 +806,41 @@ class EngineTestCase(unittest.TestCase):
 
         asyncio.run(main())
 
+    def test_analysis_result_aggregation(self):
+        async def main():
+            analysis = chess.engine.AnalysisResult()
+            score1 = chess.engine.PovScore(chess.engine.Cp(10), chess.WHITE)
+            score2 = chess.engine.PovScore(chess.engine.Cp(20), chess.WHITE)
+            score3 = chess.engine.PovScore(chess.engine.Cp(30), chess.WHITE)
+            lines: list[chess.engine.InfoDict] = [
+                {"depth": 1, "score": score1, "string": "first", "lowerbound": True},
+                {"depth": 2, "string": "second"},
+                {"depth": 3, "multipv": 2, "score": score2},
+            ]
+            for line in lines:
+                analysis.post(line)
+
+            # Last value per key wins, so keys can come from different lines.
+            self.assertEqual(
+                analysis.info,
+                {"depth": 2, "score": score1, "string": "second", "lowerbound": True})
+            # Lines are indexed by multipv.
+            self.assertEqual(analysis.multipv[1], {"depth": 3, "multipv": 2, "score": score2})
+
+            # A new score discards the bound flag of the previous score.
+            analysis.post({"depth": 4, "score": score3})
+            self.assertEqual(analysis.info, {"depth": 4, "score": score3, "string": "second"})
+            lines.append({"depth": 4, "score": score3})
+
+            # Iterating yields every line, complete and unaggregated.
+            analysis.set_finished(chess.engine.BestMove(None, None))
+            iterated = [info async for info in analysis]
+            self.assertEqual(iterated, lines)
+            self.assertEqual(iterated[1], {"depth": 2, "string": "second"})
+            self.assertNotIn("score", iterated[1])
+
+        asyncio.run(main())
+
     def test_uci_result(self):
         async def main():
             protocol = chess.engine.UciProtocol()
