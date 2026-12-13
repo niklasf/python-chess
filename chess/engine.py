@@ -242,7 +242,13 @@ class InfoDict(TypedDict, total=False):
     ``wdl`` (a :class:`~chess.engine.PovWdl`), and ``string``.
 
     ``lowerbound`` or ``upperbound`` is ``True`` if the ``score`` is only a
-    bound.
+    bound. When an ``info`` line with a new ``score`` arrives, the flags of the
+    previous score are discarded (flags on the new line itself are kept).
+
+    Aggregation keeps, for each key, the value from the last ``info`` line
+    that contained it. Different keys may therefore come from different lines
+    (and depths). For example, ``string`` is only the last ``info string``
+    received, not a list, and may be older or newer than ``score``.
     """
 
     score: PovScore
@@ -1213,6 +1219,10 @@ class Protocol(asyncio.SubprocessProtocol, metaclass=abc.ABCMeta):
         """
         Analyses a position and returns a dictionary of
         :class:`information <chess.engine.InfoDict>`.
+
+        The result aggregates all ``info`` lines sent by the engine, keeping
+        the latest value of each key. Use :func:`~chess.engine.Protocol.analysis()`
+        and iterate over it if you need every line.
 
         :param board: The position to analyse. The entire move stack will be
             sent to the engine.
@@ -2913,6 +2923,9 @@ class AnalysisResult:
     Returned by :func:`chess.engine.Protocol.analysis()`.
 
     Can be used to asynchronously iterate over information sent by the engine.
+    Iteration yields each ``info`` line separately, while
+    :data:`~chess.engine.AnalysisResult.info` and
+    :data:`~chess.engine.AnalysisResult.multipv` hold aggregated information.
 
     Automatically stops the analysis when used as a context manager.
     """
@@ -2921,6 +2934,11 @@ class AnalysisResult:
     """
     A list of dictionaries with aggregated information sent by the engine.
     One item for each root move.
+
+    Index ``i`` aggregates the lines with ``multipv`` equal to ``i + 1``
+    (lines without ``multipv`` go to index ``0``). See
+    :class:`~chess.engine.InfoDict` for how lines are merged. To see every
+    line, iterate over the :class:`~chess.engine.AnalysisResult` instead.
     """
 
     def __init__(self, stop: Callable[[], None] | None = None):
@@ -2961,7 +2979,9 @@ class AnalysisResult:
     def info(self) -> InfoDict:
         """
         A dictionary of aggregated information sent by the engine. This is
-        actually an alias for ``multipv[0]``.
+        actually an alias for ``multipv[0]``. Only the latest value of each
+        key is kept. Iterate over the analysis to get each ``info`` line
+        as it was received.
         """
         return self.multipv[0]
 
