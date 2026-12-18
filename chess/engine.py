@@ -3256,7 +3256,7 @@ class SimpleEngine:
         with self._not_shut_down():
             coro = asyncio.wait_for(
                 self.protocol.analyse(board, limit, multipv=multipv, game=game, info=info, root_moves=root_moves, options=options),
-                self._timeout_for(board, limit)
+                self._timeout_for(board, limit),
             )
             future = asyncio.run_coroutine_threadsafe(coro, self.protocol.loop)
         return future.result()
