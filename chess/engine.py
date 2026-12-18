@@ -3126,10 +3126,18 @@ class SimpleEngine:
 
         self.returncode: concurrent.futures.Future[int] = concurrent.futures.Future()
 
-    def _timeout_for(self, limit: Limit | None) -> float | None:
-        if self.timeout is None or limit is None or limit.time is None:
+    def _timeout_for(self, board: chess.Board, limit: Limit | None) -> float | None:
+        if self.timeout is None or limit is None:
             return None
-        return self.timeout + limit.time
+
+        if limit.time is not None:
+            return self.timeout + limit.time
+        elif board.turn == chess.WHITE and limit.white_clock is not None:
+            return self.timeout + limit.white_clock
+        elif board.turn == chess.BLACK and limit.black_clock is not None:
+            return self.timeout + limit.black_clock
+        else:
+            return None
 
     @contextlib.contextmanager
     def _not_shut_down(self) -> Generator[None, None, None]:
@@ -3194,7 +3202,7 @@ class SimpleEngine:
                 self.protocol.play(
                     board, limit, game=game, info=info, ponder=ponder, draw_offered=draw_offered, root_moves=root_moves, options=options, opponent=opponent
                 ),
-                self._timeout_for(limit),
+                self._timeout_for(board, limit),
             )
             future = asyncio.run_coroutine_threadsafe(coro, self.protocol.loop)
         return future.result()
@@ -3247,7 +3255,8 @@ class SimpleEngine:
     ) -> InfoDict | list[InfoDict]:
         with self._not_shut_down():
             coro = asyncio.wait_for(
-                self.protocol.analyse(board, limit, multipv=multipv, game=game, info=info, root_moves=root_moves, options=options), self._timeout_for(limit)
+                self.protocol.analyse(board, limit, multipv=multipv, game=game, info=info, root_moves=root_moves, options=options),
+                self._timeout_for(board, limit),
             )
             future = asyncio.run_coroutine_threadsafe(coro, self.protocol.loop)
         return future.result()
