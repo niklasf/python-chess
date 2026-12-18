@@ -3202,7 +3202,7 @@ class SimpleEngine:
                 self.protocol.play(
                     board, limit, game=game, info=info, ponder=ponder, draw_offered=draw_offered, root_moves=root_moves, options=options, opponent=opponent
                 ),
-                self._timeout_for(limit),
+                self._timeout_for(board, limit),
             )
             future = asyncio.run_coroutine_threadsafe(coro, self.protocol.loop)
         return future.result()
@@ -3255,7 +3255,7 @@ class SimpleEngine:
     ) -> InfoDict | list[InfoDict]:
         with self._not_shut_down():
             coro = asyncio.wait_for(
-                self.protocol.analyse(board, limit, multipv=multipv, game=game, info=info, root_moves=root_moves, options=options), self._timeout_for(limit)
+                self.protocol.analyse(board, limit, multipv=multipv, game=game, info=info, root_moves=root_moves, options=options), self._timeout_for(board, limit)
             )
             future = asyncio.run_coroutine_threadsafe(coro, self.protocol.loop)
         return future.result()
