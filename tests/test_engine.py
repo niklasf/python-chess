@@ -1269,6 +1269,44 @@ class EngineTestCase(unittest.TestCase):
             with self.assertRaises(TimeoutError):
                 engine.quit()
 
+    @catchAndSkip(FileNotFoundError, "need /bin/bash")
+    def test_timeout_with_game_clock(self):
+        timeout = 10
+        board = chess.Board()
+        with chess.engine.SimpleEngine.popen_uci(["/bin/bash", "-c", "read && echo uciok && read"], debug=True, timeout=timeout) as engine:
+            game_clock = None
+            move_timeout = engine._timeout_for(board, game_clock)
+            self.assertIsNone(move_timeout)
+
+            game_clock = chess.engine.Limit()
+            move_timeout = engine._timeout_for(board, game_clock)
+            self.assertIsNone(move_timeout)
+
+            game_clock = chess.engine.Limit(time=5)
+            expected_timeout = 15
+            move_timeout = engine._timeout_for(board, game_clock)
+            self.assertEqual(expected_timeout, move_timeout)
+
+            game_clock = chess.engine.Limit(time=11, white_clock=60, black_clock=45)
+            expected_timeout = 21
+            move_timeout = engine._timeout_for(board, game_clock)
+            self.assertEqual(expected_timeout, move_timeout)
+
+            game_clock = chess.engine.Limit(white_clock=110, black_clock=203)
+            expected_timeout = 120
+            move_timeout = engine._timeout_for(board, game_clock)
+            self.assertEqual(expected_timeout, move_timeout)
+
+            game_clock = chess.engine.Limit(white_clock=23, black_clock=34)
+            board.push_san("e4")
+            expected_timeout = 44
+            move_timeout = engine._timeout_for(board, game_clock)
+            self.assertEqual(expected_timeout, move_timeout)
+
+            engine.timeout = None
+            move_timeout = engine._timeout_for(board, game_clock)
+            self.assertIsNone(move_timeout)
+
     def test_run_in_background(self):
         class ExpectedError(Exception):
             pass

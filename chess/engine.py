@@ -216,6 +216,12 @@ class Limit:
     and otim commands are sent to update the engine's clock.
     """
 
+    def clock(self, color: chess.Color) -> float | None:
+        return self.white_clock if color == chess.WHITE else self.black_clock
+
+    def inc(self, color: chess.Color) -> float | None:
+        return self.white_inc if color == chess.WHITE else self.black_inc
+
     def __repr__(self) -> str:
         # Like default __repr__, but without None values.
         return "{}({})".format(
@@ -2411,8 +2417,8 @@ class XBoardProtocol(Protocol):
                 self.engine._new(board, game, options, opponent)
 
                 # Limit or time control.
-                clock = limit.white_clock if board.turn else limit.black_clock
-                increment = limit.white_inc if board.turn else limit.black_inc
+                clock = limit.clock(board.turn)
+                increment = limit.inc(board.turn)
                 if limit.clock_id is None or limit.clock_id != self.engine.clock_id:
                     self._send_time_control(clock, increment)
                 self.engine.clock_id = limit.clock_id
@@ -3126,10 +3132,16 @@ class SimpleEngine:
 
         self.returncode: concurrent.futures.Future[int] = concurrent.futures.Future()
 
-    def _timeout_for(self, limit: Limit | None) -> float | None:
-        if self.timeout is None or limit is None or limit.time is None:
+    def _timeout_for(self, board: chess.Board, limit: Limit | None) -> float | None:
+        if self.timeout is None or limit is None:
             return None
-        return self.timeout + limit.time
+
+        if limit.time is not None:
+            return self.timeout + limit.time
+        elif (clock := limit.clock(board.turn)) is not None:
+            return self.timeout + max(0.001, clock)
+        else:
+            return None
 
     @contextlib.contextmanager
     def _not_shut_down(self) -> Generator[None, None, None]:
@@ -3194,7 +3206,7 @@ class SimpleEngine:
                 self.protocol.play(
                     board, limit, game=game, info=info, ponder=ponder, draw_offered=draw_offered, root_moves=root_moves, options=options, opponent=opponent
                 ),
-                self._timeout_for(limit),
+                self._timeout_for(board, limit),
             )
             future = asyncio.run_coroutine_threadsafe(coro, self.protocol.loop)
         return future.result()
@@ -3247,7 +3259,8 @@ class SimpleEngine:
     ) -> InfoDict | list[InfoDict]:
         with self._not_shut_down():
             coro = asyncio.wait_for(
-                self.protocol.analyse(board, limit, multipv=multipv, game=game, info=info, root_moves=root_moves, options=options), self._timeout_for(limit)
+                self.protocol.analyse(board, limit, multipv=multipv, game=game, info=info, root_moves=root_moves, options=options),
+                self._timeout_for(board, limit),
             )
             future = asyncio.run_coroutine_threadsafe(coro, self.protocol.loop)
         return future.result()
