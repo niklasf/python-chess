@@ -679,6 +679,8 @@ class EngineTestCase(unittest.TestCase):
         info = chess.engine._parse_uci_info("currline e2e4 e7e5 depth 8", chess.Board())
         self.assertEqual(info["currline"][1], [chess.Move.from_uci("e2e4"), chess.Move.from_uci("e7e5")])
         self.assertEqual(info["depth"], 8)
+        info = chess.engine._parse_uci_info("currline 0000 e7e5", chess.Board())
+        self.assertEqual(info["currline"][1], [chess.Move.null(), chess.Move.from_uci("e7e5")])
 
         # Info: ebf.
         info = chess.engine._parse_uci_info("ebf 0.42", board)
