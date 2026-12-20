@@ -216,6 +216,12 @@ class Limit:
     and otim commands are sent to update the engine's clock.
     """
 
+    def clock(self, color: chess.Color) -> float | None:
+        return self.white_clock if color == chess.WHITE else self.black_clock
+
+    def inc(self, color: chess.Color) -> float | None:
+        return self.white_inc if color == chess.WHITE else self.black_inc
+
     def __repr__(self) -> str:
         # Like default __repr__, but without None values.
         return "{}({})".format(
@@ -2411,8 +2417,8 @@ class XBoardProtocol(Protocol):
                 self.engine._new(board, game, options, opponent)
 
                 # Limit or time control.
-                clock = limit.white_clock if board.turn else limit.black_clock
-                increment = limit.white_inc if board.turn else limit.black_inc
+                clock = limit.clock(board.turn)
+                increment = limit.inc(board.turn)
                 if limit.clock_id is None or limit.clock_id != self.engine.clock_id:
                     self._send_time_control(clock, increment)
                 self.engine.clock_id = limit.clock_id
@@ -3132,10 +3138,8 @@ class SimpleEngine:
 
         if limit.time is not None:
             return self.timeout + limit.time
-        elif board.turn == chess.WHITE and limit.white_clock is not None:
-            return self.timeout + limit.white_clock
-        elif board.turn == chess.BLACK and limit.black_clock is not None:
-            return self.timeout + limit.black_clock
+        elif (clock := limit.clock(board.turn)) is not None:
+            return self.timeout + max(0.001, clock)
         else:
             return None
 
