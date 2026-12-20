@@ -2032,8 +2032,12 @@ def _parse_uci_info(arg: str, root_board: chess.Board, selector: Info = INFO_ALL
                 if "currline" not in info:
                     info["currline"] = {}
 
-                cpunr_text, remaining_line = _next_token(remaining_line)
-                cpunr = int(cpunr_text)
+                token, after_token = _next_token(remaining_line)
+                if UCI_REGEX.match(token):
+                    cpunr = 1  # Single-CPU engines may omit the CPU number.
+                else:
+                    cpunr = int(token)
+                    remaining_line = after_token
                 currline, remaining_line = _create_variation_line(root_board, remaining_line)
                 info["currline"][cpunr] = currline
             except (ValueError, IndexError):
