@@ -1269,11 +1269,11 @@ class EngineTestCase(unittest.TestCase):
             with self.assertRaises(TimeoutError):
                 engine.quit()
 
-    @catchAndSkip(FileNotFoundError, "need stockfish")
+    @catchAndSkip(FileNotFoundError, "need /bin/bash")
     def test_timeout_with_game_clock(self):
         timeout = 10
         board = chess.Board()
-        with chess.engine.SimpleEngine.popen_uci("stockfish", setpgrp=True, debug=True, timeout=timeout) as engine:
+        with chess.engine.SimpleEngine.popen_uci(["/bin/bash", "-c", "read && echo uciok && read"], debug=True, timeout=timeout) as engine:
             game_clock = None
             move_timeout = engine._timeout_for(board, game_clock)
             self.assertIsNone(move_timeout)
