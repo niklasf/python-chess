@@ -433,6 +433,24 @@ class EngineTestCase(unittest.TestCase):
 
         asyncio.run(main())
 
+    def test_cancel_analysis_wait(self):
+        async def main():
+            analysis = chess.engine.AnalysisResult()
+            waiter = asyncio.create_task(analysis.wait())
+            other = asyncio.create_task(analysis.wait())
+            await asyncio.sleep(0)
+            waiter.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await waiter
+
+            best = chess.engine.BestMove(chess.Move.from_uci("e2e4"), None)
+            analysis.set_finished(best)
+            self.assertIs(await other, best)
+            self.assertIs(await analysis.wait(), best)
+            self.assertIsNone(await analysis.next())
+
+        asyncio.run(main())
+
     def test_uci_replace_pending_analysis(self):
         async def main(cancel_pending):
             protocol = chess.engine.UciProtocol()
