@@ -729,6 +729,24 @@ class EngineTestCase(unittest.TestCase):
         info = chess.engine._parse_uci_info("depth 1 seldepth 2 time 16 nodes 1 score cp 72 wdl 249 747 4 hashfull 0 nps 400 tbhits 0 multipv 1", board)
         self.assertEqual(info["wdl"].white(), chess.engine.Wdl(249, 747, 4))
 
+    def test_uci_info_multiple_lines(self):
+        async def main():
+            board = chess.Board()
+            analysis = chess.engine.AnalysisResult()
+            analysis.post(chess.engine._parse_uci_info("currline 1 e2e4 refutation e2e4 c7c5", board))
+            analysis.post(chess.engine._parse_uci_info("currline 2 d2d4 refutation d2d4 d7d5", board))
+            analysis.post(chess.engine._parse_uci_info("currline 1 g1f3", board))
+
+            e4, d4, nf3, c5, d5 = map(chess.Move.from_uci, ["e2e4", "d2d4", "g1f3", "c7c5", "d7d5"])
+            self.assertEqual(analysis.info["currline"], {1: [nf3], 2: [d4]})
+            self.assertEqual(analysis.info["refutation"], {e4: [c5], d4: [d5]})
+
+            # Streamed updates must still contain only their own lines.
+            self.assertEqual((await analysis.get())["currline"], {1: [e4]})
+            self.assertEqual((await analysis.get())["refutation"], {d4: [d5]})
+
+        asyncio.run(main())
+
     def test_uci_info_bound_flags(self):
         async def main():
             protocol = chess.engine.UciProtocol()
