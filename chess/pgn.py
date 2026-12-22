@@ -750,7 +750,7 @@ class GameNode(abc.ABC):
     def __contains__(self, move: int | chess.Move | GameNode) -> bool:
         try:
             self[move]
-        except KeyError:
+        except (IndexError, KeyError):
             return False
         else:
             return True
