@@ -3476,8 +3476,8 @@ class Board(BaseBoard):
                     operand = ch
                     state = "san"
             elif state == "numeric":
-                if operand == "-" and ch == "-":
-                    # Not a number, but a null move.
+                if operand in ["-", "0"] and ch == "-":
+                    # Not a number, but a null move or castling with zeros.
                     operand += ch
                     state = "san"
                 elif ch is None or ch == ";":
