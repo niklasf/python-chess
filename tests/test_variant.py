@@ -547,7 +547,13 @@ class ThreeCheckTestCase(unittest.TestCase):
     def test_mirror_checks(self):
         fen = "3R4/1p3rpk/p4p1p/2B1n3/8/2P1PP2/bPN4P/6K1 w - - 5 29 +2+0"
         board = chess.variant.ThreeCheckBoard(fen)
-        self.assertEqual(board, board.mirror().mirror())
+        mirrored = board.mirror()
+        self.assertEqual(board, mirrored.mirror())
+        white, black = board.remaining_checks[chess.WHITE], board.remaining_checks[chess.BLACK]
+        board.apply_mirror()
+        self.assertEqual(board, mirrored)
+        self.assertEqual(board.remaining_checks[chess.WHITE], black)
+        self.assertEqual(board.remaining_checks[chess.BLACK], white)
 
     def test_lichess_fen(self):
         board = chess.variant.ThreeCheckBoard("8/8/1K2p3/3qP2k/8/8/8/8 b - - 3 57 +1+2")
@@ -743,7 +749,13 @@ class CrazyhouseTestCase(unittest.TestCase):
     def test_mirror_pockets(self):
         fen = "r1b1k2r/p1pq1ppp/1bBbnp2/8/6N1/5P2/PPP2PPP/R4RK1/PQPPNn w kq - 30 16"
         board = chess.variant.CrazyhouseBoard(fen)
-        self.assertEqual(board, board.mirror().mirror())
+        mirrored = board.mirror()
+        self.assertEqual(board, mirrored.mirror())
+        white, black = str(board.pockets[chess.WHITE]), str(board.pockets[chess.BLACK])
+        board.apply_mirror()
+        self.assertEqual(board, mirrored)
+        self.assertEqual(str(board.pockets[chess.WHITE]), black)
+        self.assertEqual(str(board.pockets[chess.BLACK]), white)
 
     def test_root_pockets(self):
         board = chess.variant.CrazyhouseBoard("r2B1rk1/ppp2ppp/3p4/4p3/2B5/2NP1R1P/PPPn2K1/8/QPBQPRNNbp w - - 40 21")
