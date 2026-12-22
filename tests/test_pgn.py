@@ -928,6 +928,35 @@ class PgnTestCase(unittest.TestCase):
         pgn.seek(0)
         self.assertEqual(chess.Board(trace[-1]), chess.pgn.read_game(pgn, Visitor=chess.pgn.BoardBuilder))
 
+    def test_accept_board_builder(self):
+        pgn = io.StringIO("1. e4 e5 (1... d5 2. exd5) (1... c5) 2. Nf3 Nc6 (2... d6) *")
+        expected = chess.pgn.read_game(pgn, Visitor=chess.pgn.BoardBuilder)
+        self.assertEqual([move.uci() for move in expected.move_stack], ["e2e4", "e7e5", "g1f3", "b8c6"])
+
+        pgn.seek(0)
+        game = chess.pgn.read_game(pgn)
+
+        board = game.accept(chess.pgn.BoardBuilder())
+        self.assertEqual(board, expected)
+        self.assertEqual(board.move_stack, expected.move_stack)
+        self.assertEqual(board.root(), chess.Board())
+
+        # The same visitor can be used again.
+        visitor = chess.pgn.BoardBuilder()
+        game.accept(visitor)
+        self.assertEqual(game.accept(visitor), expected)
+
+        board = game.next().accept_subgame(chess.pgn.BoardBuilder())
+        self.assertEqual(board, expected)
+
+        self.assertEqual(chess.pgn.Game().accept(chess.pgn.BoardBuilder()), chess.Board())
+
+    def test_accept_headers_builder(self):
+        pgn = io.StringIO('[White "Tal"]\n[Black "Botvinnik"]\n\n1. e4 *')
+        game = chess.pgn.read_game(pgn)
+        headers = game.accept(chess.pgn.HeadersBuilder())
+        self.assertEqual(headers, game.headers)
+
     def test_black_to_move(self):
         game = chess.pgn.Game()
         game.setup("8/8/4k3/8/4P3/4K3/8/8 b - - 0 17")

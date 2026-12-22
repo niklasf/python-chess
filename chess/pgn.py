@@ -1319,6 +1319,7 @@ class Game(GameNode):
         the *visitor* result.
         """
         if visitor.begin_game() is not SKIP:
+            visitor.begin_headers()
             for tagname, tagvalue in self.headers.items():
                 visitor.visit_header(tagname, tagvalue)
             if visitor.end_headers() is not SKIP:
@@ -1786,6 +1787,7 @@ class BoardBuilder(BaseVisitor[chess.Board]):
     @override
     def begin_game(self) -> None:
         self.skip_variation_depth: int = 0
+        self.moves: list[chess.Move] = []
 
     @override
     def begin_variation(self) -> SkipType:
@@ -1800,9 +1802,20 @@ class BoardBuilder(BaseVisitor[chess.Board]):
     def visit_board(self, board: chess.Board) -> None:
         if not self.skip_variation_depth:
             self.board = board
+            self.height: int = len(board.move_stack)
+
+    @override
+    def visit_move(self, board: chess.Board, move: chess.Move) -> None:
+        if not self.skip_variation_depth:
+            self.moves.append(move)
 
     @override
     def result(self) -> chess.Board:
+        # Game.accept() takes back the moves at the end of the traversal.
+        # Replay them.
+        undone = self.height - len(self.board.move_stack)
+        for move in self.moves[len(self.moves) - undone :]:
+            self.board.push(move)
         return self.board
 
 
