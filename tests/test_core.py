@@ -1319,6 +1319,23 @@ class BoardTestCase(unittest.TestCase):
         self.assertEqual(ops["id"], "ERET 001 - Entlastung")
         self.assertEqual(ops["bm"], [chess.Move.from_uci("f1f4")])
 
+    def test_epd_castling_with_zeros(self):
+        fen = "r3k2r/8/8/8/8/8/8/R3K2R w KQkq -"
+        short = chess.Move.from_uci("e1g1")
+        long = chess.Move.from_uci("e1c1")
+
+        _, ops = chess.Board.from_epd(f"{fen} bm 0-0; am 0-0-0 0-0; pm 0-0-0; pv 0-0 0-0-0+; ce 0; acd -0;")
+        self.assertEqual(ops["bm"], [short])
+        self.assertEqual(ops["am"], [long, short])
+        self.assertEqual(ops["pm"], long)
+        self.assertEqual(ops["pv"], [short, chess.Move.from_uci("e8c8")])
+        self.assertEqual(ops["ce"], 0)
+        self.assertEqual(ops["acd"], 0)
+
+        # Not a move.
+        with self.assertRaises(ValueError):
+            chess.Board.from_epd(f"{fen} foo 0-1;")
+
     def test_set_fen_as_epd(self):
         board = chess.Board()
         with self.assertRaises(ValueError):
