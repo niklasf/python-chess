@@ -278,8 +278,8 @@ def _merge_info(aggregated: InfoDict, info: InfoDict) -> None:
         # Bound flags belong to the previous score.
         aggregated.pop("lowerbound", None)
         aggregated.pop("upperbound", None)
-    # Keep each streamed update intact while accumulating lines by CPU and move.
     if "currline" in info or "refutation" in info:
+        # Keep each streamed update intact while accumulating lines by CPU and move.
         info = info.copy()
         if "currline" in info:
             info["currline"] = aggregated.get("currline", {}) | info["currline"]
