@@ -2106,7 +2106,8 @@ def _parse_uci_bestmove(board: chess.Board, args: str) -> BestMove:
 
 
 def _chain_config(a: ConfigMapping, b: ConfigMapping) -> Iterable[tuple[str, ConfigValue]]:
-    merged = dict(a)
+    merged: MutableMapping[str, ConfigValue] = UciOptionMap() if isinstance(b, UciOptionMap) else {}
+    merged.update(a)
     for k, v in b.items():
         merged.setdefault(k, v)
     if "Hash" in merged and "Threads" in merged:

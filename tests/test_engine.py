@@ -205,6 +205,20 @@ class EngineTestCase(unittest.TestCase):
         with chess.engine.SimpleEngine.popen_uci("fairy-stockfish", setpgrp=True, debug=True):
             pass
 
+    def test_uci_configure_case_insensitive(self):
+        async def main():
+            protocol = chess.engine.UciProtocol()
+            mock = chess.engine.MockTransport(protocol)
+            mock.expect("uci", ["option name Hash type spin default 16 min 1 max 128", "uciok"])
+            await protocol.initialize()
+
+            mock.expect("setoption name hash value 32")
+            await protocol.configure({"hash": 32})
+            mock.assert_done()
+            self.assertEqual(protocol.config["Hash"], 32)
+
+        asyncio.run(main())
+
     def test_uci_option_parse(self):
         async def main():
             protocol = chess.engine.UciProtocol()
