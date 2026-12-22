@@ -2989,8 +2989,11 @@ class AnalysisResult:
             self._stop = None
 
     async def wait(self) -> BestMove:
-        """Waits until the analysis is finished."""
-        return await self._finished
+        """
+        Waits until the analysis is finished. Cancelling this wait leaves
+        the analysis running and its result available to other callers.
+        """
+        return await asyncio.shield(self._finished)
 
     async def get(self) -> InfoDict:
         """
