@@ -931,6 +931,9 @@ class EngineTestCase(unittest.TestCase):
                 "protover 2",
                 [
                     "feature egt=syzygy,gaviota",
+                    'feature option="Opening Book -file My Books/main.bin"',
+                    'feature option="Playing Style -combo Solid play /// *Active play"',
+                    'feature option="Search Offset -spin -5 -20 20"',
                     'feature option="spinvar -spin 50 0 100"',
                     'feature option="combovar -combo HI /// HELLO /// BYE"',
                     'feature option="checkvar -check 0"',
@@ -963,6 +966,15 @@ class EngineTestCase(unittest.TestCase):
             self.assertEqual(protocol.options["buttonvar"].type, "button")
             self.assertEqual(protocol.options["resetvar"].type, "reset")
             self.assertEqual(protocol.options["savevar"].type, "save")
+
+            self.assertEqual(protocol.options["Opening Book"].default, "My Books/main.bin")
+            self.assertEqual(protocol.options["Search Offset"].default, -5)
+            self.assertEqual(protocol.options["Playing Style"].var, ["Solid play", "Active play"])
+            self.assertEqual(protocol.options["Playing Style"].default, "Active play")
+
+            mock.expect("option Playing Style=Solid play")
+            await protocol.configure({"Playing Style": "Solid play"})
+            mock.assert_done()
 
             mock.expect("option combovar=HI")
             await protocol.configure({"combovar": "HI"})
