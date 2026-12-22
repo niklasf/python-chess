@@ -2787,10 +2787,9 @@ class XBoardProtocol(Protocol):
 
 
 def _parse_xboard_option(feature: str) -> Option:
-    params = feature.split()
-
-    name = params[0]
-    type = params[1][1:]
+    # Format: name -type [value]. Names and string values can contain spaces.
+    name, type, value = re.split(r"\s+-([A-Za-z]+)(?=\s|$)", feature, maxsplit=1)
+    value = value.strip()
     default: ConfigValue | None = None
     min = None
     max = None
@@ -2798,26 +2797,22 @@ def _parse_xboard_option(feature: str) -> Option:
 
     if type == "combo":
         var = []
-        choices = params[2:]
-        for choice in choices:
-            if choice == "///":
-                continue
-            elif choice[0] == "*":
-                default = choice[1:]
-                var.append(choice[1:])
-            else:
+        for choice in value.split("///"):
+            choice = choice.strip()
+            if choice.startswith("*"):
+                choice = choice[1:]
+                default = choice
+            if choice:
                 var.append(choice)
     elif type == "check":
-        default = int(params[2])
+        default = int(value)
     elif type in ["string", "file", "path"]:
-        if len(params) > 2:
-            default = params[2]
-        else:
-            default = ""
+        default = value
     elif type == "spin":
-        default = int(params[2])
-        min = int(params[3])
-        max = int(params[4])
+        params = value.split()
+        default = int(params[0])
+        min = int(params[1])
+        max = int(params[2])
 
     return Option(name, type, default, min, max, var)
 
