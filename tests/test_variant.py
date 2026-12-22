@@ -764,6 +764,26 @@ class CrazyhouseTestCase(unittest.TestCase):
         self.assertEqual(str(board.copy().root().pockets[chess.WHITE]), white_pocket)
         self.assertEqual(str(board.copy().root().pockets[chess.BLACK]), black_pocket)
 
+    def test_root_pockets_are_independent(self):
+        board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K3[N] w - - 0 1")
+        start = board.fen()
+        board.push_san("N@c3")
+        board.root().push_san("N@f3")
+        board.pop()
+        self.assertEqual(board.fen(), start)
+
+    def test_copy_pockets_are_independent(self):
+        board = chess.variant.CrazyhouseBoard()
+        board.push_san("e4")
+        board.push_san("d5")
+        start = board.fen()
+        board.push_san("e5")
+        other = board.copy()
+        other.pop()
+        other.push_san("exd5")
+        board.pop()
+        self.assertEqual(board.fen(), start)
+
     def test_zh_is_irreversible(self):
         board = chess.variant.CrazyhouseBoard("r3k2r/8/8/8/8/8/8/R3K2R w Qkq - 0 1")
         self.assertTrue(board.is_irreversible(board.parse_san("Ra2")))
