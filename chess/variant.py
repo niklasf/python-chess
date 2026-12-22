@@ -908,8 +908,8 @@ class _CrazyhouseBoardState:
         self.pockets_b = board.pockets[chess.BLACK].copy()
 
     def restore(self, board: CrazyhouseBoard) -> None:
-        board.pockets[chess.WHITE] = self.pockets_w
-        board.pockets[chess.BLACK] = self.pockets_b
+        board.pockets[chess.WHITE] = self.pockets_w.copy()
+        board.pockets[chess.BLACK] = self.pockets_b.copy()
 
 
 class CrazyhousePocket:
