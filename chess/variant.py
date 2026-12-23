@@ -957,6 +957,7 @@ class CrazyhouseBoard(chess.Board):
     aliases: ClassVar[list[str]] = ["Crazyhouse", "Crazy House", "House", "ZH"]
     uci_variant: ClassVar[str | None] = "crazyhouse"
     packed_variants: ClassVar[list[int]] = [1]
+    has_drops: ClassVar[bool] = True
     xboard_variant: ClassVar[str | None] = "crazyhouse"
     starting_fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[] w KQkq - 0 1"
 

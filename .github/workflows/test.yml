@@ -92,7 +92,7 @@ jobs:
       - run: uv run --no-dev --group fuzz --group typing pyright fuzz/*.py
       - run: uv run --no-dev --group fuzz --group typing ty check --error-on-warning fuzz
       - run: |
-          for target in engine epd fen packed pgn; do
+          for target in engine epd fen packed packed_variation pgn; do
             echo "::group::$target"
             seeds="fuzz/corpus/$target"
             [ -d "$seeds" ] || seeds=""

@@ -1974,6 +1974,7 @@ class Board(BaseBoard):
     xboard_variant: ClassVar[str | None] = "normal"
     starting_fen: ClassVar[str] = STARTING_FEN
     packed_variants: ClassVar[list[int]] = [0, 2, 3]
+    has_drops: ClassVar[bool] = False
 
     tbw_suffix: ClassVar[str | None] = ".rtbw"
     tbz_suffix: ClassVar[str | None] = ".rtbz"
@@ -3720,6 +3721,177 @@ class Board(BaseBoard):
 
         return " ".join(san)
 
+    def pack_variation(self, variation: Iterable[Move]) -> bytes:
+        """
+        Packs a sequence of legal moves, starting from the current position,
+        into a stable and very compact binary representation (often less than
+        a byte per move).
+
+        The position itself is not included and is needed to unpack
+        the moves. See :func:`~chess.Board.unpack_variation()`.
+
+        The board will not be modified as a result of calling this.
+
+        Supports both Chess960 and standard castling moves.
+
+        >>> import chess
+        >>>
+        >>> board = chess.Board()
+        >>> board.pack_variation([chess.Move.from_uci(m) for m in ["e2e4", "e7e5", "g1f3"]])
+        b'\\x9cX\\x01'
+
+        :raises: :exc:`IllegalMoveError` if any moves in the sequence are
+            illegal. This includes null moves.
+        """
+        board = self.copy(stack=False)
+        packed = bytearray()
+        acc = 0
+        acc_bits = 0
+
+        for move in variation:
+            move = board._to_chess960(move)
+            normalized_move = board._from_chess960(board.chess960, move.from_square, move.to_square, move.promotion, move.drop)
+            if not board.is_legal(normalized_move):
+                raise IllegalMoveError(f"illegal move {move} in position {board.fen()}")
+
+            for value, bits in board._pack_move(move):
+                acc |= value << acc_bits
+                acc_bits += bits
+            while acc_bits >= 8:
+                packed.append(acc & 0xFF)
+                acc >>= 8
+                acc_bits -= 8
+
+            board.push(normalized_move)
+
+        # End marker.
+        packed.append(acc | (1 << acc_bits))
+        return bytes(packed)
+
+    def unpack_variation(self, packed: bytes) -> list[Move]:
+        """
+        Unpacks a sequence of moves from the binary representation produced by
+        :func:`~chess.Board.pack_variation()`, starting from the current
+        position.
+
+        Requires the same position (and variant) that was used to pack the
+        moves. Using a different position is not reliably detected, but the
+        returned moves are guaranteed to be legal.
+
+        The board will not be modified as a result of calling this.
+
+        Compatible with ``PackedMoves`` from
+        `shakmaty <https://github.com/niklasf/shakmaty>`_.
+
+        >>> import chess
+        >>>
+        >>> board = chess.Board()
+        >>> board.unpack_variation(bytes.fromhex("9c5801"))
+        [Move.from_uci('e2e4'), Move.from_uci('e7e5'), Move.from_uci('g1f3')]
+
+        :raises: :exc:`ValueError` if the packed data is invalid, or
+            specifically :exc:`IllegalMoveError` if it encodes an illegal move.
+        """
+        if not packed or not packed[-1]:
+            raise ValueError("missing end marker in packed variation")
+        end = 8 * (len(packed) - 1) + msb(packed[-1])
+        pos = 0
+
+        def read(bits: int) -> int:
+            nonlocal pos
+            offset = pos // 8
+            value = int.from_bytes(packed[offset : offset + 2], "little") >> (pos % 8)
+            pos += bits
+            return value & ((1 << bits) - 1)
+
+        board = self.copy(stack=False)
+        variation: list[Move] = []
+
+        while pos < end:
+            move = board._unpack_move(read)
+            if move is None or pos > end:
+                raise ValueError(f"invalid packed variation after {len(variation)} moves")
+
+            move = board._from_chess960(board.chess960, move.from_square, move.to_square, move.promotion, move.drop)
+            if not board.is_legal(move):
+                raise IllegalMoveError(f"illegal move {move} in packed variation in position {board.fen()}")
+
+            variation.append(move)
+            board.push(move)
+
+        return variation
+
+    def _pack_move(self, move: Move) -> Iterator[tuple[int, int]]:
+        our_pieces = self.occupied_co[self.turn]
+        piece_bits = (popcount(our_pieces) + self.has_drops - 1).bit_length()
+
+        if move.drop:
+            yield popcount(our_pieces), piece_bits
+            yield move.drop - 1, 3
+            yield move.to_square, 6
+            return
+
+        targets = self._packed_targets(move.from_square)
+        target_bits = (popcount(targets) - 1).bit_length()
+        yield popcount(our_pieces & (BB_SQUARES[move.from_square] - 1)), piece_bits
+        yield popcount(targets & (BB_SQUARES[move.to_square] - 1)), target_bits
+        if move.promotion:
+            yield move.promotion - 1, 3
+        elif not piece_bits and not target_bits:
+            yield 0, 1  # At least one bit per move
+
+    def _unpack_move(self, read: Callable[[int], int]) -> Move | None:
+        our_pieces = self.occupied_co[self.turn]
+        num_pieces = popcount(our_pieces)
+        piece_bits = (num_pieces + self.has_drops - 1).bit_length()
+        piece_index = read(piece_bits)
+
+        if self.has_drops and piece_index == num_pieces:
+            drop = read(3) + 1
+            to_square = read(6)
+            return Move(to_square, to_square, drop=drop) if drop in PIECE_TYPES else None
+
+        from_square = _nth_square(our_pieces, piece_index)
+        if from_square is None:
+            return None
+
+        targets = self._packed_targets(from_square)
+        target_bits = (popcount(targets) - 1).bit_length()
+        target = _nth_square(targets, read(target_bits))
+        if target is None:
+            return None
+
+        if self.pawns & BB_SQUARES[from_square] and BB_SQUARES[target] & BB_BACKRANKS:
+            promotion = read(3) + 1
+            return Move(from_square, target, promotion=promotion) if promotion in PIECE_TYPES else None
+        elif not piece_bits and not target_bits and read(1):
+            return None
+        else:
+            return Move(from_square, target)
+
+    def _packed_targets(self, square: Square) -> Bitboard:
+        # Targets of pseudo-legal moves, where castling moves target the rook,
+        # and are included for all castling rights.
+        bb_square = BB_SQUARES[square]
+        our_pieces = self.occupied_co[self.turn]
+        targets = self.attacks_mask(square)
+
+        if bb_square & self.pawns:
+            targets &= self.occupied_co[not self.turn] | (0 if self.ep_square is None else BB_SQUARES[self.ep_square])
+            if self.turn == WHITE:
+                single = shift_up(bb_square) & ~self.occupied
+                double = shift_up(single) & ~self.occupied & (BB_RANK_3 | BB_RANK_4)
+            else:
+                single = shift_down(bb_square) & ~self.occupied
+                double = shift_down(single) & ~self.occupied & (BB_RANK_6 | BB_RANK_5)
+            return targets | single | double
+
+        targets &= ~our_pieces
+        backrank = BB_RANK_1 if self.turn == WHITE else BB_RANK_8
+        if bb_square & self.kings & backrank:
+            targets |= self.clean_castling_rights() & backrank
+        return targets
+
     def parse_san(self, san: str) -> Move:
         """
         Uses the current position as the context to parse a move in standard
@@ -4556,6 +4728,12 @@ class Board(BaseBoard):
         board = cls.empty(chess960=chess960)
         board.unpack(packed)
         return board
+
+
+def _nth_square(bb: Bitboard, n: int) -> Square | None:
+    for _ in range(n):
+        bb &= bb - 1
+    return lsb(bb) if bb else None
 
 
 def _write_leb128(data: bytearray, n: int) -> None:
