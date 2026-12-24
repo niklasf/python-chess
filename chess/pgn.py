@@ -2255,7 +2255,7 @@ def read_game(handle: TextIO, *, Visitor: Any = GameBuilder) -> Any:
                 visitor.visit_board(board_stack[-1])
             elif token_type == "rest_of_line_comment":
                 comment = token[1:].removesuffix("\n").removesuffix("\r").removeprefix(" ")
-                visitor.visit_comment([comment])
+                visitor.visit_comment(comment)
                 break
             elif token_type == "nag":
                 visitor.visit_nag(int(token[1:]))
