@@ -2190,6 +2190,7 @@ class XBoardProtocol(Protocol):
         self.board: chess.Board = chess.Board()
         self.game: object = None
         self.clock_id: object = None
+        self.depth_limited: bool = False
         self.first_game: bool = True
 
     @property
@@ -2372,6 +2373,15 @@ class XBoardProtocol(Protocol):
             self.send_line(prefix + self.board.xboard(move))
             self.board.push(move)
 
+    def _set_depth(self, depth: int | None) -> None:
+        if depth is not None:
+            self.send_line(f"sd {max(1, int(depth))}")
+        elif self.depth_limited:
+            # The previous limit stays in effect for the following searches.
+            # Crafty, HoiChess, and Fairy-Max do not even reset it on new.
+            self.send_line("sd 99")
+        self.depth_limited = depth is not None
+
     async def ping(self) -> None:
         class XBoardPingCommand(BaseCommand[None]):
             def __init__(self, engine: XBoardProtocol):
@@ -2444,8 +2454,7 @@ class XBoardProtocol(Protocol):
 
                     self.engine.send_line("nps 1")
                     self.engine.send_line(f"st {max(1, int(limit.nodes))}")
-                if limit.depth is not None:
-                    self.engine.send_line(f"sd {max(1, int(limit.depth))}")
+                self.engine._set_depth(limit.depth)
                 if limit.white_clock is not None:
                     self.engine.send_line("{} {}".format("time" if board.turn else "otim", max(1, round(limit.white_clock * 100))))
                 if limit.black_clock is not None:
@@ -2593,6 +2602,7 @@ class XBoardProtocol(Protocol):
                 self.final_pong: str | None = None
 
                 self.engine._new(board, game, options)
+                self.engine._set_depth(None)
 
                 if root_moves is not None:
                     if not self.engine.features.get("exclude", 0):
