@@ -1099,11 +1099,15 @@ class PgnTestCase(unittest.TestCase):
         self.assertEqual(game.headers["Black"], "[=0040.34h5a4]")
 
     def test_semicolon_comment(self):
-        pgn = io.StringIO("1. e4 ; e5")
+        pgn = io.StringIO("1. e4 ; Controls the center.\r\n; Black can play c5.\r\n1... e5 *\r\n")
         game = chess.pgn.read_game(pgn)
-        node = game.next()
-        self.assertEqual(node.move, chess.Move.from_uci("e2e4"))
-        self.assertTrue(node.is_end())
+        self.assertEqual(list(game.mainline_moves()), [chess.Move.from_uci("e2e4"), chess.Move.from_uci("e7e5")])
+        self.assertEqual(game[0].comments, ["Controls the center.", "Black can play c5."])
+        self.assertEqual(game[0][0].comments, [])
+
+        exported = game.accept(chess.pgn.StringExporter(headers=False))
+        self.assertEqual(exported, "1. e4 { Controls the center. } { Black can play c5. } 1... e5 *")
+        self.assertEqual(chess.pgn.read_game(io.StringIO(exported))[0].comments, game[0].comments)
 
     def test_empty_game(self):
         pgn = io.StringIO(" \n\n   ")
