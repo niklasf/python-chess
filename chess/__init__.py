@@ -3197,8 +3197,7 @@ class Board(BaseBoard):
         :data:`~chess.Board.chess960` flag.
 
         The side to move is black if the ply is odd, or if a black king is
-        marked as being on move (same as
-        `shakmaty <https://github.com/niklasf/shakmaty>`_).
+        marked as being on move.
 
         :raises: :exc:`ValueError` if the packed data cannot be unpacked:
 
@@ -3730,6 +3729,10 @@ class Board(BaseBoard):
         The position itself is not included and is needed to unpack
         the moves. See :func:`~chess.Board.unpack_variation()`.
 
+        See the
+        `PackedMoves specification <https://backscattering.de/chess/packed-moves/>`_
+        for details of the format.
+
         The board will not be modified as a result of calling this.
 
         Supports both Chess960 and standard castling moves.
@@ -3780,8 +3783,9 @@ class Board(BaseBoard):
 
         The board will not be modified as a result of calling this.
 
-        Compatible with ``PackedMoves`` from
-        `shakmaty <https://github.com/niklasf/shakmaty>`_.
+        See the
+        `PackedMoves specification <https://backscattering.de/chess/packed-moves/>`_
+        for details of the format.
 
         >>> import chess
         >>>
