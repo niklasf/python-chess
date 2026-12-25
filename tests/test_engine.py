@@ -219,6 +219,50 @@ class EngineTestCase(unittest.TestCase):
 
         asyncio.run(main())
 
+    def test_uci_configure_hash_after_threads(self):
+        async def main():
+            protocol = chess.engine.UciProtocol()
+            mock = chess.engine.MockTransport(protocol)
+            mock.expect(
+                "uci",
+                [
+                    "option name Hash type spin default 16 min 1 max 128",
+                    "option name Threads type spin default 1 min 1 max 8",
+                    "uciok",
+                ],
+            )
+            await protocol.initialize()
+
+            mock.expect("setoption name threads value 2")
+            mock.expect("setoption name Hash value 32")
+            await protocol.configure({"hash": 32, "threads": 2})
+            mock.assert_done()
+
+        asyncio.run(main())
+
+    def test_xboard_configure_case_sensitive(self):
+        async def main():
+            protocol = chess.engine.XBoardProtocol()
+            mock = chess.engine.MockTransport(protocol)
+            mock.expect("xboard")
+            mock.expect(
+                "protover 2",
+                [
+                    'feature option="Style -spin 1 0 9"',
+                    'feature option="style -spin 2 0 9"',
+                    "feature ping=1 setboard=1 done=1",
+                ],
+            )
+            await protocol.initialize()
+
+            mock.expect("option style=5")
+            await protocol.configure({"style": 5})
+            mock.assert_done()
+            self.assertEqual(protocol.config["Style"], 1)
+            self.assertEqual(protocol.config["style"], 5)
+
+        asyncio.run(main())
+
     def test_uci_option_parse(self):
         async def main():
             protocol = chess.engine.UciProtocol()

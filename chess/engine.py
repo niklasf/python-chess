@@ -1591,8 +1591,17 @@ class UciProtocol(Protocol):
 
         return await self.communicate(UciPingCommand)
 
+    def _merge_target_config(self, options: ConfigMapping) -> UciOptionMap[ConfigValue]:
+        merged: UciOptionMap[ConfigValue] = UciOptionMap(options.items())
+        for name, value in self.target_config.items():
+            merged.setdefault(name, value)
+        if "Hash" in merged and "Threads" in merged:
+            # Move Hash after Threads, as recommended by Stockfish.
+            merged["Hash"] = merged.pop("Hash")
+        return merged
+
     def _changed_options(self, options: ConfigMapping) -> bool:
-        return any(value is None or value != self.config.get(name) for name, value in _chain_config(options, self.target_config))
+        return any(value is None or value != self.config.get(name) for name, value in self._merge_target_config(options).items())
 
     def _setoption(self, name: str, value: ConfigValue) -> None:
         try:
@@ -1615,7 +1624,7 @@ class UciProtocol(Protocol):
             self.config[name] = value
 
     def _configure(self, options: ConfigMapping) -> None:
-        for name, value in _chain_config(options, self.target_config):
+        for name, value in self._merge_target_config(options).items():
             if name.lower() in MANAGED_OPTIONS:
                 raise EngineError("cannot set {} which is automatically managed".format(name))
             self._setoption(name, value)
@@ -2103,19 +2112,6 @@ def _parse_uci_bestmove(board: chess.Board, args: str) -> BestMove:
             board.pop()
 
     return BestMove(move, ponder)
-
-
-def _chain_config(a: ConfigMapping, b: ConfigMapping) -> Iterable[tuple[str, ConfigValue]]:
-    merged: MutableMapping[str, ConfigValue] = UciOptionMap() if isinstance(b, UciOptionMap) else {}
-    merged.update(a)
-    for k, v in b.items():
-        merged.setdefault(k, v)
-    if "Hash" in merged and "Threads" in merged:
-        # Move Hash after Threads, as recommended by Stockfish.
-        hash_val = merged["Hash"]
-        del merged["Hash"]
-        merged["Hash"] = hash_val
-    return merged.items()
 
 
 class UciOptionMap(MutableMapping[str, T]):
@@ -2704,7 +2700,11 @@ class XBoardProtocol(Protocol):
             self.send_line(f"option {name}={value}")
 
     def _configure(self, options: ConfigMapping) -> None:
-        for name, value in _chain_config(options, self.target_config):
+        # Unlike UCI options, XBoard options are case-sensitive.
+        merged = dict(options)
+        for name, value in self.target_config.items():
+            merged.setdefault(name, value)
+        for name, value in merged.items():
             if name.lower() in MANAGED_OPTIONS:
                 raise EngineError(f"cannot set {name} which is automatically managed")
             self._setoption(name, value)
