@@ -1857,6 +1857,7 @@ class StringExporterMixin:
 
     def end_game(self) -> None:
         self.write_line()
+        self.force_movenumber = True
 
     def begin_headers(self) -> None:
         self.found_headers = False
