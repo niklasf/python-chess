@@ -1201,18 +1201,19 @@ class ChildNode(GameNode):
                 try:
                     variation = next(top.variations)
                 except StopIteration:
+                    parent_board.push(top.node.move)
                     if top.node.variations:
-                        parent_board.push(top.node.move)
-                        stack.append(_AcceptFrame(top.node.variations[0], sidelines=True))
-                        top.state = "post"
-                    else:
-                        top.state = "end"
+                        stack.append(_AcceptFrame(top.node.variations[0], is_variation=top.is_variation, sidelines=True))
+                    top.state = "post"
                 else:
                     if visitor.begin_variation() is not SKIP:
                         stack.append(_AcceptFrame(variation, sidelines=False, is_variation=True))
                     top.in_variation = True
             elif top.state == "post":
-                parent_board.pop()
+                # Leave the mainline on the board, so that visitors can keep the
+                # final position, like when parsing.
+                if top.is_variation:
+                    parent_board.pop()
                 top.state = "end"
             else:
                 stack.pop()
@@ -1787,7 +1788,6 @@ class BoardBuilder(BaseVisitor[chess.Board]):
     @override
     def begin_game(self) -> None:
         self.skip_variation_depth: int = 0
-        self.moves: list[chess.Move] = []
 
     @override
     def begin_variation(self) -> SkipType:
@@ -1802,20 +1802,9 @@ class BoardBuilder(BaseVisitor[chess.Board]):
     def visit_board(self, board: chess.Board) -> None:
         if not self.skip_variation_depth:
             self.board = board
-            self.height: int = len(board.move_stack)
-
-    @override
-    def visit_move(self, board: chess.Board, move: chess.Move) -> None:
-        if not self.skip_variation_depth:
-            self.moves.append(move)
 
     @override
     def result(self) -> chess.Board:
-        # Game.accept() takes back the moves at the end of the traversal.
-        # Replay them.
-        undone = self.height - len(self.board.move_stack)
-        for move in self.moves[len(self.moves) - undone :]:
-            self.board.push(move)
         return self.board
 
 
