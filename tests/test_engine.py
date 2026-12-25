@@ -1059,6 +1059,49 @@ class EngineTestCase(unittest.TestCase):
 
         asyncio.run(main())
 
+    def test_xboard_reset_depth(self):
+        async def main():
+            protocol = chess.engine.XBoardProtocol()
+            mock = chess.engine.MockTransport(protocol)
+
+            mock.expect("xboard")
+            mock.expect("protover 2", ["feature ping=1 setboard=1 done=1"])
+            await protocol.initialize()
+            mock.assert_done()
+
+            board = chess.Board()
+
+            async def play(limit, *commands):
+                for command in commands:
+                    mock.expect(command)
+                mock.expect("nopost")
+                mock.expect("easy")
+                mock.expect("go", ["move e2e4"])
+                mock.expect_ping()
+                await protocol.play(board, limit)
+                mock.assert_done()
+
+            await play(chess.engine.Limit(time=1), "new", "force", "st 1")
+            await play(chess.engine.Limit(depth=3), "force", "undo", "sd 3")
+            await play(chess.engine.Limit(time=1), "force", "undo", "st 1", "sd 99")
+            await play(chess.engine.Limit(time=1), "force", "undo", "st 1")
+            await play(chess.engine.Limit(depth=4), "force", "undo", "sd 4")
+
+            mock.expect("force")
+            mock.expect("undo")
+            mock.expect("sd 99")
+            mock.expect("post")
+            mock.expect("analyze")
+            mock.expect(".")
+            mock.expect("exit")
+            mock.expect_ping()
+            with await protocol.analysis(board) as analysis:
+                analysis.stop()
+                await analysis.wait()
+            mock.assert_done()
+
+        asyncio.run(main())
+
     def test_xboard_opponent(self):
         async def main():
             protocol = chess.engine.XBoardProtocol()
