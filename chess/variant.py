@@ -895,11 +895,9 @@ class ThreeCheckBoard(chess.Board):
         else:
             return self.copy(stack=False)
 
-    def mirror(self) -> Self:
-        board = super().mirror()
-        board.remaining_checks[chess.WHITE] = self.remaining_checks[chess.BLACK]
-        board.remaining_checks[chess.BLACK] = self.remaining_checks[chess.WHITE]
-        return board
+    def apply_mirror(self) -> None:
+        super().apply_mirror()
+        self.remaining_checks[chess.WHITE], self.remaining_checks[chess.BLACK] = self.remaining_checks[chess.BLACK], self.remaining_checks[chess.WHITE]
 
 
 class _CrazyhouseBoardState:
@@ -1177,11 +1175,9 @@ class CrazyhouseBoard(chess.Board):
         else:
             return self.copy(stack=False)
 
-    def mirror(self) -> Self:
-        board = super().mirror()
-        board.pockets[chess.WHITE] = self.pockets[chess.BLACK].copy()
-        board.pockets[chess.BLACK] = self.pockets[chess.WHITE].copy()
-        return board
+    def apply_mirror(self) -> None:
+        super().apply_mirror()
+        self.pockets[chess.WHITE], self.pockets[chess.BLACK] = self.pockets[chess.BLACK], self.pockets[chess.WHITE]
 
     def status(self) -> chess.Status:
         status = super().status()
