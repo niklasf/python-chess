@@ -1201,18 +1201,19 @@ class ChildNode(GameNode):
                 try:
                     variation = next(top.variations)
                 except StopIteration:
+                    parent_board.push(top.node.move)
                     if top.node.variations:
-                        parent_board.push(top.node.move)
-                        stack.append(_AcceptFrame(top.node.variations[0], sidelines=True))
-                        top.state = "post"
-                    else:
-                        top.state = "end"
+                        stack.append(_AcceptFrame(top.node.variations[0], is_variation=top.is_variation, sidelines=True))
+                    top.state = "post"
                 else:
                     if visitor.begin_variation() is not SKIP:
                         stack.append(_AcceptFrame(variation, sidelines=False, is_variation=True))
                     top.in_variation = True
             elif top.state == "post":
-                parent_board.pop()
+                # Leave the mainline on the board, so that visitors can keep the
+                # final position, like when parsing.
+                if top.is_variation:
+                    parent_board.pop()
                 top.state = "end"
             else:
                 stack.pop()
@@ -1319,6 +1320,7 @@ class Game(GameNode):
         the *visitor* result.
         """
         if visitor.begin_game() is not SKIP:
+            visitor.begin_headers()
             for tagname, tagvalue in self.headers.items():
                 visitor.visit_header(tagname, tagvalue)
             if visitor.end_headers() is not SKIP:
