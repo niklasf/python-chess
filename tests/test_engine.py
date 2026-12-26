@@ -735,6 +735,42 @@ class EngineTestCase(unittest.TestCase):
 
         asyncio.run(main())
 
+    def test_uci_analyse_while_pondering(self):
+        async def main():
+            protocol = chess.engine.UciProtocol()
+            mock = chess.engine.MockTransport(protocol)
+
+            mock.expect("uci", ["uciok"])
+            await protocol.initialize()
+
+            # Play without pondering.
+            board = chess.Board()
+            limit = chess.engine.Limit(time=1)
+            mock.expect("ucinewgame")
+            mock.expect("isready", ["readyok"])
+            mock.expect("position startpos")
+            mock.expect("go movetime 1000", ["bestmove d2d4"])
+            await protocol.play(board, limit)
+
+            # Start pondering from idle.
+            mock.expect("position startpos")
+            mock.expect("go movetime 1000", ["bestmove d2d4 ponder g8f6"])
+            mock.expect("position startpos moves d2d4 g8f6")
+            mock.expect("go ponder movetime 1000")
+            result = await protocol.play(board, limit, ponder=True)
+
+            # Analyse the expected position on the same board.
+            board.push(result.move)
+            board.push(result.ponder)
+            mock.expect("stop", ["bestmove c2c4 ponder e7e6"])
+            mock.expect("position startpos moves d2d4 g8f6")
+            mock.expect("go movetime 1000", ["bestmove c2c4 ponder e7e6"])
+            await protocol.analyse(board, limit)
+
+            mock.assert_done()
+
+        asyncio.run(main())
+
     def test_uci_info(self):
         # Info: refutation.
         board = chess.Board("8/8/6k1/8/8/8/1K6/3B4 w - - 0 1")
