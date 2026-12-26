@@ -201,10 +201,10 @@ Example: Stream information from the engine and stop on an arbitrary condition.
 Options
 -------
 
-:func:`~chess.Protocol.configure()`,
-:func:`~chess.Protocol.play()`,
-:func:`~chess.Protocol.analyse()` and
-:func:`~chess.Protocol.analysis()` accept a dictionary of options.
+:meth:`~chess.engine.Protocol.configure()`,
+:meth:`~chess.engine.Protocol.play()`,
+:meth:`~chess.engine.Protocol.analyse()` and
+:meth:`~chess.engine.Protocol.analysis()` accept a dictionary of options.
 
 .. code-block:: python
    :caption: Using synchronous :class:`~chess.engine.SimpleEngine`
