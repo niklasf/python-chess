@@ -639,6 +639,16 @@ class ThreeCheckTestCase(unittest.TestCase):
 
 
 class CrazyhouseTestCase(unittest.TestCase):
+    def test_pawn_drop_zeroes_halfmove_clock(self):
+        board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K3[NP] w - - 5 20")
+        board.push_san("N@c3")
+        self.assertEqual(board.halfmove_clock, 6)
+        board.pop()
+        board.push_san("P@e4")
+        self.assertEqual(board.halfmove_clock, 0)
+        self.assertEqual(board.pop(), chess.Move.from_uci("P@e4"))
+        self.assertEqual(board.halfmove_clock, 5)
+
     def test_epd(self):
         board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K3[Qn] w - - 0 1")
         self.assertEqual(board.epd({"bm": [chess.Move.from_uci("Q@e7")], "id": "x"}), '4k3/8/8/8/8/8/8/4K3[Qn] w - - bm Q@e7+; id "x";')
@@ -698,7 +708,7 @@ class CrazyhouseTestCase(unittest.TestCase):
         with open("data/pgn/saturs-jannlee-zh-lichess.pgn") as pgn:
             game = chess.pgn.read_game(pgn)
             final_board = game.end().board()
-            self.assertEqual(final_board.fen(), "r4r2/ppp2ppk/pb1p1pNp/K2NpP2/3qn3/1B3b2/PP5P/8[QRRBNPP] w - - 8 62")
+            self.assertEqual(final_board.fen(), "r4r2/ppp2ppk/pb1p1pNp/K2NpP2/3qn3/1B3b2/PP5P/8[QRRBNPP] w - - 2 62")
             self.assertTrue(final_board.is_valid())
 
         with open("data/pgn/knightvuillaume-jannlee-zh-lichess.pgn") as pgn:
@@ -712,7 +722,7 @@ class CrazyhouseTestCase(unittest.TestCase):
         board.push_san("cxd4")
         self.assertEqual(board.fen(), "r2q1rk1/ppp2pp1/1bnp3p/3B4/3PP1b1/4PN2/PP4PP/R2Q1RK1[BNPnp] b - - 0 13")
         board.push_san("@e6")
-        self.assertEqual(board.fen(), "r2q1rk1/ppp2pp1/1bnpp2p/3B4/3PP1b1/4PN2/PP4PP/R2Q1RK1[BNPn] w - - 1 14")
+        self.assertEqual(board.fen(), "r2q1rk1/ppp2pp1/1bnpp2p/3B4/3PP1b1/4PN2/PP4PP/R2Q1RK1[BNPn] w - - 0 14")
 
     def test_capture(self):
         board = chess.variant.CrazyhouseBoard("4k3/8/8/1n6/8/3B4/8/4K3 w - - 0 1")
