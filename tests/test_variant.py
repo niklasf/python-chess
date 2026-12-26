@@ -625,6 +625,18 @@ class ThreeCheckTestCase(unittest.TestCase):
         self.assertEqual(ops["bm"], [chess.Move.from_uci("h4f2")])
         self.assertEqual(board.epd(ops), "rnb1kbnr/pppp1ppp/8/8/2B1Pp1q/8/PPPP2PP/RNBQ1KNR b kq - 3+2 hmvc 3; fmvn 4; bm Qf2+;")
 
+    def test_epd_chess960_castling(self):
+        fen = "brqkrbnn/pp2pp2/3p2p1/2p2Q1p/3P4/8/PPP1PPPP/BR1KRBNN w KQkq - 3+3"
+        board = chess.variant.ThreeCheckBoard(f"{fen} 0 1", chess960=True)
+        move = board.parse_san("O-O-O")
+
+        epd = board.epd({"bm": [move]})
+        self.assertEqual(epd, f"{fen} bm O-O-O;")
+
+        parsed, ops = chess.variant.ThreeCheckBoard.from_epd(epd, chess960=True)
+        self.assertEqual(parsed, board)
+        self.assertEqual(ops["bm"], [move])
+
 
 class CrazyhouseTestCase(unittest.TestCase):
     def test_epd(self):
