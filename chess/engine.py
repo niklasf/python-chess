@@ -2188,6 +2188,7 @@ class XBoardProtocol(Protocol):
         self.game: object = None
         self.clock_id: object = None
         self.depth_limited: bool = False
+        self.nodes_limited: bool = False
         self.first_game: bool = True
 
     @property
@@ -2370,6 +2371,14 @@ class XBoardProtocol(Protocol):
             self.send_line(prefix + self.board.xboard(move))
             self.board.push(move)
 
+    def _reset_nodes(self) -> None:
+        if self.nodes_limited:
+            # Node limits redefine the unit of time (nps 1), until the next
+            # new command.
+            self.first_game = True
+            self.clock_id = None
+            self.nodes_limited = False
+
     def _set_depth(self, depth: int | None) -> None:
         if depth is not None:
             self.send_line(f"sd {max(1, int(depth))}")
@@ -2434,6 +2443,8 @@ class XBoardProtocol(Protocol):
                 self.pong_after_ponder: str | None = None
 
                 # Set game, position and configure.
+                if limit.nodes is None:
+                    self.engine._reset_nodes()
                 self.engine._new(board, game, options, opponent)
 
                 # Limit or time control.
@@ -2451,6 +2462,7 @@ class XBoardProtocol(Protocol):
                     elif not self.engine.features["nps"]:
                         raise EngineError("xboard engine does not support node limits (feature nps=0)")
 
+                    self.engine.nodes_limited = True
                     self.engine.send_line("nps 1")
                     self.engine.send_line(f"st {max(1, int(limit.nodes))}")
                 self.engine._set_depth(limit.depth)
@@ -2600,6 +2612,7 @@ class XBoardProtocol(Protocol):
                 self.analysis = AnalysisResult(stop=lambda: self.cancel())
                 self.final_pong: str | None = None
 
+                self.engine._reset_nodes()
                 self.engine._new(board, game, options)
                 self.engine._set_depth(None)
 

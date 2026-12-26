@@ -1160,6 +1160,52 @@ class EngineTestCase(unittest.TestCase):
 
         asyncio.run(main())
 
+    def test_xboard_reset_nodes(self):
+        async def main():
+            protocol = chess.engine.XBoardProtocol()
+            mock = chess.engine.MockTransport(protocol)
+
+            mock.expect("xboard")
+            mock.expect("protover 2", ["feature ping=1 setboard=1 nps=1 done=1"])
+            await protocol.initialize()
+            mock.assert_done()
+
+            board = chess.Board()
+
+            async def play(limit, *commands):
+                for command in commands:
+                    mock.expect(command)
+                mock.expect("nopost")
+                mock.expect("easy")
+                mock.expect("go", ["move e2e4"])
+                mock.expect_ping()
+                await protocol.play(board, limit)
+                mock.assert_done()
+
+            clock = chess.engine.Limit(white_clock=60, black_clock=60, clock_id="clock")
+            await play(clock, "new", "force", "level 0 1:00 0", "time 6000", "otim 6000")
+            await play(chess.engine.Limit(nodes=500, clock_id="clock"), "force", "undo", "nps 1", "st 500")
+            await play(chess.engine.Limit(nodes=800), "force", "undo", "nps 1", "st 800")
+            await play(chess.engine.Limit(time=5), "new", "force", "st 5")
+            await play(chess.engine.Limit(time=5), "force", "undo", "st 5")
+            await play(chess.engine.Limit(nodes=500, clock_id="clock"), "force", "undo", "nps 1", "st 500")
+            await play(clock, "new", "force", "level 0 1:00 0", "time 6000", "otim 6000")
+            await play(chess.engine.Limit(nodes=500), "force", "undo", "nps 1", "st 500")
+
+            mock.expect("new")
+            mock.expect("force")
+            mock.expect("post")
+            mock.expect("analyze")
+            mock.expect(".")
+            mock.expect("exit")
+            mock.expect_ping()
+            with await protocol.analysis(board) as analysis:
+                analysis.stop()
+                await analysis.wait()
+            mock.assert_done()
+
+        asyncio.run(main())
+
     def test_xboard_opponent(self):
         async def main():
             protocol = chess.engine.XBoardProtocol()
