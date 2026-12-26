@@ -2774,15 +2774,15 @@ class Board(BaseBoard):
             self.turn = not self.turn
             return
 
+        # Zero the half-move clock.
+        if self.is_zeroing(move):
+            self.halfmove_clock = 0
+
         # Drops.
         if move.drop:
             self._set_piece_at(move.to_square, move.drop, self.turn)
             self.turn = not self.turn
             return
-
-        # Zero the half-move clock.
-        if self.is_zeroing(move):
-            self.halfmove_clock = 0
 
         from_bb = BB_SQUARES[move.from_square]
         to_bb = BB_SQUARES[move.to_square]
