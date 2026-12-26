@@ -4642,7 +4642,9 @@ class Board(BaseBoard):
     def apply_transform(self, f: Callable[[Bitboard], Bitboard]) -> None:
         super().apply_transform(f)
         self.clear_stack()
-        self.ep_square = None if self.ep_square is None else msb(f(BB_SQUARES[self.ep_square]))
+        if self.ep_square is not None:
+            ep_bb = f(BB_SQUARES[self.ep_square])
+            self.ep_square = msb(ep_bb) if ep_bb else None
         self.castling_rights = f(self.castling_rights)
 
     def transform(self, f: Callable[[Bitboard], Bitboard]) -> Self:

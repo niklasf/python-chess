@@ -1947,6 +1947,35 @@ class BoardTestCase(unittest.TestCase):
         board.apply_mirror()
         self.assertEqual(board, mirrored)
 
+    def test_transform_ep_square(self):
+        # Shifting ep_square off the board clears it instead of producing -1 / h8.
+        board = chess.Board("rnbqkbnr/pppppppp/8/8/P7/8/1PPPPPPP/RNBQKBNR b KQkq a3 0 1")
+        shifted = board.transform(chess.shift_left)
+        self.assertIsNone(shifted.ep_square)
+        self.assertEqual(shifted.fen(en_passant="fen").split()[3], "-")
+        board.apply_transform(chess.shift_left)
+        self.assertIsNone(board.ep_square)
+
+        board = chess.Board("rnbqkbnr/pppppppp/8/8/7P/8/PPPPPPP1/RNBQKBNR b KQkq h3 0 1")
+        self.assertIsNone(board.transform(chess.shift_right).ep_square)
+
+        board = chess.Board("rnbqkbnr/ppppppp1/8/7p/8/8/PPPPPPPP/RNBQKBNR w KQkq h6 0 2")
+        self.assertIsNone(board.transform(chess.shift_right).ep_square)
+
+        board = chess.Board("4k3/8/8/8/8/8/8/4K3 w - a2 0 1")
+        self.assertIsNone(board.transform(chess.shift_2_down).ep_square)
+        # Shifting onto a1 (square 0) keeps ep_square as chess.A1.
+        self.assertEqual(board.transform(chess.shift_down).ep_square, chess.A1)
+
+        board = chess.Board("4k3/8/8/8/8/8/8/4K3 w - a7 0 1")
+        self.assertIsNone(board.transform(chess.shift_2_up).ep_square)
+
+        # In-bounds transform updates ep_square normally, and None stays None.
+        board = chess.Board("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1")
+        self.assertEqual(board.transform(chess.shift_left).ep_square, chess.D3)
+        self.assertEqual(board.transform(chess.flip_horizontal).ep_square, chess.D3)
+        self.assertIsNone(chess.Board().transform(chess.shift_left).ep_square)
+
     def test_chess960_pos(self):
         board = chess.Board()
 
