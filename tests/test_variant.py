@@ -727,6 +727,14 @@ class CrazyhouseTestCase(unittest.TestCase):
         board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/3n4/8/r3K3[N] w - - 0 1")
         self.assertTrue(board.is_into_check(chess.Move.from_uci("N@c1")))
 
+    def test_xboard_null_move(self):
+        board = chess.variant.CrazyhouseBoard()
+        self.assertEqual(board.parse_xboard(board.xboard(chess.Move.null())), chess.Move.null())
+
+        game = chess.pgn.read_game(io.StringIO('[Variant "Crazyhouse"]\n\n1. e4 d5 2. exd5 @@@@ 3. @e4 *'))
+        self.assertEqual(game.errors, [])
+        self.assertEqual([move.uci() for move in game.mainline_moves()], ["e2e4", "d7d5", "e4d5", "0000", "P@e4"])
+
     def test_pawn_drop(self):
         board = chess.variant.CrazyhouseBoard("r2q1rk1/ppp2pp1/1bnp3p/3B4/3PP1b1/4PN2/PP4PP/R2Q1RK1[BNPnp] b - - 0 13")
         P_at_e6 = chess.Move.from_uci("P@e6")

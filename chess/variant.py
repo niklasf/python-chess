@@ -1083,7 +1083,7 @@ class CrazyhouseBoard(chess.Board):
         return itertools.chain(super().generate_legal_moves(from_mask, to_mask), self.generate_legal_drops(from_mask & to_mask))
 
     def parse_san(self, san: str) -> chess.Move:
-        if "@" in san:
+        if "@" in san and san != "@@@@":
             uci = san.rstrip("+#")
             if uci[0] == "@":
                 uci = "P" + uci
