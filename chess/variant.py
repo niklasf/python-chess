@@ -195,6 +195,15 @@ class AntichessBoard(GiveawayBoard):
         super().reset()
         self.castling_rights: chess.Bitboard = chess.BB_EMPTY
 
+    def set_chess960_pos(self, scharnagl: int) -> None:
+        super().set_chess960_pos(scharnagl)
+        self.castling_rights = chess.BB_EMPTY
+
+    def chess960_pos(self, *, ignore_turn: bool = False, ignore_castling: bool = False, ignore_counters: bool = True) -> int | None:
+        if self.castling_rights and not ignore_castling:
+            return None
+        return super().chess960_pos(ignore_turn=ignore_turn, ignore_castling=True, ignore_counters=ignore_counters)
+
     def _packed_variant_data(self) -> bytes:
         if super()._packed_variant_data():
             raise ValueError("promoted kings with castling rights cannot be represented in packed antichess setup")
