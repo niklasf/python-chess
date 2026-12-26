@@ -11,7 +11,7 @@ __author__ = "Niklas Fiekas"
 
 __email__ = "niklas.fiekas@backscattering.de"
 
-__version__ = "2.0.0"
+__version__ = "2.1.0"
 
 import collections
 import copy
@@ -3197,8 +3197,7 @@ class Board(BaseBoard):
         :data:`~chess.Board.chess960` flag.
 
         The side to move is black if the ply is odd, or if a black king is
-        marked as being on move (same as
-        `shakmaty <https://github.com/niklasf/shakmaty>`_).
+        marked as being on move.
 
         :raises: :exc:`ValueError` if the packed data cannot be unpacked:
 
@@ -3572,7 +3571,7 @@ class Board(BaseBoard):
 
         # Parse ops.
         if len(parts) > 4:
-            operations = self._parse_epd_ops(parts.pop(), lambda: type(self)(" ".join(parts) + " 0 1"))
+            operations = self._parse_epd_ops(parts.pop(), lambda: type(self)(" ".join(parts) + " 0 1", chess960=self.chess960))
             parts.append(str(operations["hmvc"]) if "hmvc" in operations else "0")
             parts.append(str(operations["fmvn"]) if "fmvn" in operations else "1")
             self.set_fen(" ".join(parts))
@@ -3730,6 +3729,10 @@ class Board(BaseBoard):
         The position itself is not included and is needed to unpack
         the moves. See :func:`~chess.Board.unpack_variation()`.
 
+        See the
+        `PackedMoves specification <https://backscattering.de/chess/packed-moves/>`_
+        for details of the format.
+
         The board will not be modified as a result of calling this.
 
         Supports both Chess960 and standard castling moves.
@@ -3780,8 +3783,9 @@ class Board(BaseBoard):
 
         The board will not be modified as a result of calling this.
 
-        Compatible with ``PackedMoves`` from
-        `shakmaty <https://github.com/niklasf/shakmaty>`_.
+        See the
+        `PackedMoves specification <https://backscattering.de/chess/packed-moves/>`_
+        for details of the format.
 
         >>> import chess
         >>>

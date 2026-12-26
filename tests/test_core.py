@@ -1398,6 +1398,18 @@ class BoardTestCase(unittest.TestCase):
         with self.assertRaises(ValueError):
             chess.Board.from_epd(f"{fen} foo 0-1;")
 
+    def test_epd_chess960_castling(self):
+        fen = "brqkrbnn/pp2pp2/3p2p1/2p2Q1p/3P4/8/PPP1PPPP/BR1KRBNN w KQkq -"
+        board = chess.Board(f"{fen} 0 1", chess960=True)
+        move = board.parse_san("O-O-O")
+
+        epd = board.epd({"bm": [move]})
+        self.assertEqual(epd, f"{fen} bm O-O-O;")
+
+        parsed, ops = chess.Board.from_epd(epd, chess960=True)
+        self.assertEqual(parsed, board)
+        self.assertEqual(ops["bm"], [move])
+
     def test_set_fen_as_epd(self):
         board = chess.Board()
         with self.assertRaises(ValueError):

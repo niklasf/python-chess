@@ -1591,8 +1591,17 @@ class UciProtocol(Protocol):
 
         return await self.communicate(UciPingCommand)
 
+    def _merge_target_config(self, options: ConfigMapping) -> UciOptionMap[ConfigValue]:
+        merged: UciOptionMap[ConfigValue] = UciOptionMap(options.items())
+        for name, value in self.target_config.items():
+            merged.setdefault(name, value)
+        if "Hash" in merged and "Threads" in merged:
+            # Move Hash after Threads, as recommended by Stockfish.
+            merged["Hash"] = merged.pop("Hash")
+        return merged
+
     def _changed_options(self, options: ConfigMapping) -> bool:
-        return any(value is None or value != self.config.get(name) for name, value in _chain_config(options, self.target_config))
+        return any(value is None or value != self.config.get(name) for name, value in self._merge_target_config(options).items())
 
     def _setoption(self, name: str, value: ConfigValue) -> None:
         try:
@@ -1615,7 +1624,7 @@ class UciProtocol(Protocol):
             self.config[name] = value
 
     def _configure(self, options: ConfigMapping) -> None:
-        for name, value in _chain_config(options, self.target_config):
+        for name, value in self._merge_target_config(options).items():
             if name.lower() in MANAGED_OPTIONS:
                 raise EngineError("cannot set {} which is automatically managed".format(name))
             self._setoption(name, value)
@@ -2105,18 +2114,6 @@ def _parse_uci_bestmove(board: chess.Board, args: str) -> BestMove:
     return BestMove(move, ponder)
 
 
-def _chain_config(a: ConfigMapping, b: ConfigMapping) -> Iterable[tuple[str, ConfigValue]]:
-    merged = dict(a)
-    for k, v in b.items():
-        merged.setdefault(k, v)
-    if "Hash" in merged and "Threads" in merged:
-        # Move Hash after Threads, as recommended by Stockfish.
-        hash_val = merged["Hash"]
-        del merged["Hash"]
-        merged["Hash"] = hash_val
-    return merged.items()
-
-
 class UciOptionMap(MutableMapping[str, T]):
     """Dictionary with case-insensitive keys."""
 
@@ -2190,6 +2187,7 @@ class XBoardProtocol(Protocol):
         self.board: chess.Board = chess.Board()
         self.game: object = None
         self.clock_id: object = None
+        self.depth_limited: bool = False
         self.first_game: bool = True
 
     @property
@@ -2372,6 +2370,15 @@ class XBoardProtocol(Protocol):
             self.send_line(prefix + self.board.xboard(move))
             self.board.push(move)
 
+    def _set_depth(self, depth: int | None) -> None:
+        if depth is not None:
+            self.send_line(f"sd {max(1, int(depth))}")
+        elif self.depth_limited:
+            # The previous limit stays in effect for the following searches.
+            # Crafty, HoiChess, and Fairy-Max do not even reset it on new.
+            self.send_line("sd 99")
+        self.depth_limited = depth is not None
+
     async def ping(self) -> None:
         class XBoardPingCommand(BaseCommand[None]):
             def __init__(self, engine: XBoardProtocol):
@@ -2444,8 +2451,7 @@ class XBoardProtocol(Protocol):
 
                     self.engine.send_line("nps 1")
                     self.engine.send_line(f"st {max(1, int(limit.nodes))}")
-                if limit.depth is not None:
-                    self.engine.send_line(f"sd {max(1, int(limit.depth))}")
+                self.engine._set_depth(limit.depth)
                 if limit.white_clock is not None:
                     self.engine.send_line("{} {}".format("time" if board.turn else "otim", max(1, round(limit.white_clock * 100))))
                 if limit.black_clock is not None:
@@ -2593,6 +2599,7 @@ class XBoardProtocol(Protocol):
                 self.final_pong: str | None = None
 
                 self.engine._new(board, game, options)
+                self.engine._set_depth(None)
 
                 if root_moves is not None:
                     if not self.engine.features.get("exclude", 0):
@@ -2703,7 +2710,11 @@ class XBoardProtocol(Protocol):
             self.send_line(f"option {name}={value}")
 
     def _configure(self, options: ConfigMapping) -> None:
-        for name, value in _chain_config(options, self.target_config):
+        # Unlike UCI options, XBoard options are case-sensitive.
+        merged = dict(options)
+        for name, value in self.target_config.items():
+            merged.setdefault(name, value)
+        for name, value in merged.items():
             if name.lower() in MANAGED_OPTIONS:
                 raise EngineError(f"cannot set {name} which is automatically managed")
             self._setoption(name, value)

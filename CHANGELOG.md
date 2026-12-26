@@ -1,5 +1,32 @@
 # Changelog for python-chess
 
+## v2.1.0 (26th Dec 2026)
+
+### New features
+
+- Implement https://backscattering.de/chess/packed-moves/ as
+  `Board.pack_variation()` and `Board.unpack_variation()`.
+
+### Bugfixes
+
+- Fix `set_epd()` and `from_epd()` handling of castling moves written with zeros.
+- Fix `set_epd()` and `from_epd()` handling of Chess960 castling moves.
+- Engine: `SimpleEngine` timeout now also applies to searches limited by clock.
+- Engine: Cancelling `AnalysisResult.wait()` no longer cancels the result for
+  other callers.
+- Engine: Accumulate UCI `currline` and `refutation` across info messages.
+- Engine: Parse UCI `currline` without CPU number.
+- Engine: Fix case-insensitive merging of UCI options.
+- Engine: Fix XBoard depth limit leaking into following searches.
+- Engine: Fix parsing of XBoard options with spaces in names and values.
+- PGN: Fix `Game.accept()` with `BoardBuilder` and `HeadersBuilder`.
+- PGN: Fix move numbers when reusing an exporter for multiple games.
+- SVG: Fix custom arrow colors with alpha for SVG Tiny renderers (e.g., Qt).
+- Three-check, Crazyhouse: Fix `apply_mirror()` not swapping remaining checks
+  and pockets.
+- Crazyhouse: Fix moves on a `root()` or `copy()` corrupting pockets in the
+  move history of the original board.
+
 ## v2.0.0 (6th Dec 2026)
 
 This is the first release with unforced breaking changes in years,

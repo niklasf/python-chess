@@ -205,6 +205,64 @@ class EngineTestCase(unittest.TestCase):
         with chess.engine.SimpleEngine.popen_uci("fairy-stockfish", setpgrp=True, debug=True):
             pass
 
+    def test_uci_configure_case_insensitive(self):
+        async def main():
+            protocol = chess.engine.UciProtocol()
+            mock = chess.engine.MockTransport(protocol)
+            mock.expect("uci", ["option name Hash type spin default 16 min 1 max 128", "uciok"])
+            await protocol.initialize()
+
+            mock.expect("setoption name hash value 32")
+            await protocol.configure({"hash": 32})
+            mock.assert_done()
+            self.assertEqual(protocol.config["Hash"], 32)
+
+        asyncio.run(main())
+
+    def test_uci_configure_hash_after_threads(self):
+        async def main():
+            protocol = chess.engine.UciProtocol()
+            mock = chess.engine.MockTransport(protocol)
+            mock.expect(
+                "uci",
+                [
+                    "option name Hash type spin default 16 min 1 max 128",
+                    "option name Threads type spin default 1 min 1 max 8",
+                    "uciok",
+                ],
+            )
+            await protocol.initialize()
+
+            mock.expect("setoption name threads value 2")
+            mock.expect("setoption name Hash value 32")
+            await protocol.configure({"hash": 32, "threads": 2})
+            mock.assert_done()
+
+        asyncio.run(main())
+
+    def test_xboard_configure_case_sensitive(self):
+        async def main():
+            protocol = chess.engine.XBoardProtocol()
+            mock = chess.engine.MockTransport(protocol)
+            mock.expect("xboard")
+            mock.expect(
+                "protover 2",
+                [
+                    'feature option="Style -spin 1 0 9"',
+                    'feature option="style -spin 2 0 9"',
+                    "feature ping=1 setboard=1 done=1",
+                ],
+            )
+            await protocol.initialize()
+
+            mock.expect("option style=5")
+            await protocol.configure({"style": 5})
+            mock.assert_done()
+            self.assertEqual(protocol.config["Style"], 1)
+            self.assertEqual(protocol.config["style"], 5)
+
+        asyncio.run(main())
+
     def test_uci_option_parse(self):
         async def main():
             protocol = chess.engine.UciProtocol()
@@ -1055,6 +1113,49 @@ class EngineTestCase(unittest.TestCase):
             mock.expect_ping()
             result = await protocol.play(board, limit, game="game")
             self.assertEqual(result.move, board.parse_san("d4"))
+            mock.assert_done()
+
+        asyncio.run(main())
+
+    def test_xboard_reset_depth(self):
+        async def main():
+            protocol = chess.engine.XBoardProtocol()
+            mock = chess.engine.MockTransport(protocol)
+
+            mock.expect("xboard")
+            mock.expect("protover 2", ["feature ping=1 setboard=1 done=1"])
+            await protocol.initialize()
+            mock.assert_done()
+
+            board = chess.Board()
+
+            async def play(limit, *commands):
+                for command in commands:
+                    mock.expect(command)
+                mock.expect("nopost")
+                mock.expect("easy")
+                mock.expect("go", ["move e2e4"])
+                mock.expect_ping()
+                await protocol.play(board, limit)
+                mock.assert_done()
+
+            await play(chess.engine.Limit(time=1), "new", "force", "st 1")
+            await play(chess.engine.Limit(depth=3), "force", "undo", "sd 3")
+            await play(chess.engine.Limit(time=1), "force", "undo", "st 1", "sd 99")
+            await play(chess.engine.Limit(time=1), "force", "undo", "st 1")
+            await play(chess.engine.Limit(depth=4), "force", "undo", "sd 4")
+
+            mock.expect("force")
+            mock.expect("undo")
+            mock.expect("sd 99")
+            mock.expect("post")
+            mock.expect("analyze")
+            mock.expect(".")
+            mock.expect("exit")
+            mock.expect_ping()
+            with await protocol.analysis(board) as analysis:
+                analysis.stop()
+                await analysis.wait()
             mock.assert_done()
 
         asyncio.run(main())

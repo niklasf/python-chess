@@ -781,7 +781,7 @@ class ThreeCheckBoard(chess.Board):
 
         # Parse ops.
         if len(parts) > 5:
-            operations = self._parse_epd_ops(parts.pop(), lambda: type(self)(" ".join(parts) + " 0 1"))
+            operations = self._parse_epd_ops(parts.pop(), lambda: type(self)(" ".join(parts) + " 0 1", chess960=self.chess960))
             parts.append(str(operations["hmvc"]) if "hmvc" in operations else "0")
             parts.append(str(operations["fmvn"]) if "fmvn" in operations else "1")
             self.set_fen(" ".join(parts))
@@ -895,11 +895,9 @@ class ThreeCheckBoard(chess.Board):
         else:
             return self.copy(stack=False)
 
-    def mirror(self) -> Self:
-        board = super().mirror()
-        board.remaining_checks[chess.WHITE] = self.remaining_checks[chess.BLACK]
-        board.remaining_checks[chess.BLACK] = self.remaining_checks[chess.WHITE]
-        return board
+    def apply_mirror(self) -> None:
+        super().apply_mirror()
+        self.remaining_checks[chess.WHITE], self.remaining_checks[chess.BLACK] = self.remaining_checks[chess.BLACK], self.remaining_checks[chess.WHITE]
 
 
 class _CrazyhouseBoardState:
@@ -1177,11 +1175,9 @@ class CrazyhouseBoard(chess.Board):
         else:
             return self.copy(stack=False)
 
-    def mirror(self) -> Self:
-        board = super().mirror()
-        board.pockets[chess.WHITE] = self.pockets[chess.BLACK].copy()
-        board.pockets[chess.BLACK] = self.pockets[chess.WHITE].copy()
-        return board
+    def apply_mirror(self) -> None:
+        super().apply_mirror()
+        self.pockets[chess.WHITE], self.pockets[chess.BLACK] = self.pockets[chess.BLACK], self.pockets[chess.WHITE]
 
     def status(self) -> chess.Status:
         status = super().status()
