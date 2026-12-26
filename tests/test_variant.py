@@ -92,6 +92,18 @@ class SuicideTestCase(unittest.TestCase):
         with self.assertRaises(chess.IllegalMoveError):
             board.push_san("Nf3")
 
+    def test_parse_san_castling(self):
+        # Capture is mandatory.
+        board = chess.variant.SuicideBoard("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
+        for san in ["O-O", "O-O-O"]:
+            with self.assertRaises(chess.IllegalMoveError):
+                board.parse_san(san)
+
+        # No capture available.
+        board = chess.variant.SuicideBoard("4k3/8/8/8/8/8/P6P/R3K2R w KQ - 0 1")
+        self.assertEqual(board.parse_san("O-O"), chess.Move.from_uci("e1g1"))
+        self.assertEqual(board.parse_san("O-O-O"), chess.Move.from_uci("e1c1"))
+
     def test_is_legal(self):
         board = chess.variant.SuicideBoard("4k3/8/8/8/8/1r3B2/8/4K3 b - - 0 1")
         Rxf3 = board.parse_san("Rxf3")
