@@ -2668,14 +2668,14 @@ class Board(BaseBoard):
             return True
 
         # If no position has repeated, the next move cannot be a third occurrence.
-        if max(transpositions.values()) < 2:
+        if max(transpositions.values()) + 1 < 3:
             return False
 
         # The next legal move is a threefold repetition.
         for move in self.generate_legal_moves():
             self.push(move)
             try:
-                if transpositions[self._transposition_key()] >= 2:
+                if transpositions[self._transposition_key()] + 1 >= 3:
                     return True
             finally:
                 self.pop()
