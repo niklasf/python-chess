@@ -1406,6 +1406,31 @@ class EngineTestCase(unittest.TestCase):
 
         asyncio.run(main())
 
+    def test_xboard_ping_error(self):
+        async def main():
+            protocol = chess.engine.XBoardProtocol()
+            mock = chess.engine.MockTransport(protocol)
+
+            mock.expect("xboard")
+            mock.expect("protover 2", ["feature ping=1 setboard=1 done=1"])
+            await protocol.initialize()
+            mock.assert_done()
+
+            n = 0
+
+            def send_line(line):
+                nonlocal n
+                n += 1
+                protocol.loop.call_soon(protocol._line_received, "# Error: only a comment")
+                protocol.loop.call_soon(protocol._line_received, f"Error (unknown command): {line}")
+
+            protocol.send_line = send_line
+            with self.assertRaises(chess.engine.EngineError):
+                await asyncio.wait_for(protocol.ping(), 1)
+            self.assertEqual(n, 1)
+
+        asyncio.run(main())
+
     @catchAndSkip(FileNotFoundError, "need /bin/bash")
     def test_transport_close_with_pending(self):
         async def main():
