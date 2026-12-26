@@ -2,6 +2,7 @@ import copy
 import csv
 import textwrap
 import unittest
+import unittest.mock
 
 import chess
 import chess.polyglot
@@ -1483,6 +1484,15 @@ class BoardTestCase(unittest.TestCase):
 
         self.assertFalse(board.piece_at(chess.E1))
         self.assertEqual(board.piece_count(), 0)
+
+    def test_threefold_repetition_without_repeated_positions(self):
+        board = chess.Board()
+        board.push_san("Nf3")
+        board.push_san("Nf6")
+
+        with unittest.mock.patch.object(board, "generate_legal_moves") as generate:
+            self.assertFalse(board.can_claim_threefold_repetition())
+            generate.assert_not_called()
 
     def test_threefold_repetition(self):
         board = chess.Board()
