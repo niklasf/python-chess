@@ -555,6 +555,11 @@ class ThreeCheckTestCase(unittest.TestCase):
         self.assertEqual(board.remaining_checks[chess.WHITE], black)
         self.assertEqual(board.remaining_checks[chess.BLACK], white)
 
+    def test_set_chess960_pos(self):
+        board = chess.variant.ThreeCheckBoard("8/8/1K2p3/3qP2k/8/8/8/8 b - - 2+1 3 57")
+        board.set_chess960_pos(518)
+        self.assertEqual(board.fen(), chess.variant.ThreeCheckBoard.starting_fen)
+
     def test_lichess_fen(self):
         board = chess.variant.ThreeCheckBoard("8/8/1K2p3/3qP2k/8/8/8/8 b - - 3 57 +1+2")
         self.assertEqual(board.remaining_checks[chess.WHITE], 2)
@@ -768,6 +773,11 @@ class CrazyhouseTestCase(unittest.TestCase):
         self.assertEqual(board, mirrored)
         self.assertEqual(str(board.pockets[chess.WHITE]), black)
         self.assertEqual(str(board.pockets[chess.BLACK]), white)
+
+    def test_set_chess960_pos(self):
+        board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K3[QNpp] b - - 0 30")
+        board.set_chess960_pos(518)
+        self.assertEqual(board.fen(), chess.variant.CrazyhouseBoard.starting_fen)
 
     def test_root_pockets(self):
         board = chess.variant.CrazyhouseBoard("r2B1rk1/ppp2ppp/3p4/4p3/2B5/2NP1R1P/PPPn2K1/8/QPBQPRNNbp w - - 40 21")
