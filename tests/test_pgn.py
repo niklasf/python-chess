@@ -693,6 +693,19 @@ class PgnTestCase(unittest.TestCase):
         self.assertTrue(alternative_node.is_end())
         self.assertTrue(end_node.is_end())
 
+    def test_variation_index_membership(self):
+        game = chess.pgn.Game()
+        self.assertFalse(game.has_variation(0))
+        child = game.add_variation(chess.Move.from_uci("e2e4"))
+        self.assertIn(child, game)
+        self.assertIn(child.move, game)
+        self.assertIn(0, game)
+        self.assertIn(-1, game)
+        self.assertNotIn(1, game)
+        self.assertNotIn(-2, game)
+        with self.assertRaises(IndexError):
+            game.variation(1)
+
     def test_promote_demote(self):
         game = chess.pgn.Game()
         a = game.add_variation(chess.Move(chess.A2, chess.A3))

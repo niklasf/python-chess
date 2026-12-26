@@ -69,6 +69,15 @@ class PolyglotTestCase(unittest.TestCase):
             entries = book.find_all(chess.Board())
             self.assertEqual(len(list(entries)), 0)
 
+    def test_index_bounds(self):
+        with chess.polyglot.open_reader("data/polyglot/lasker-trap.bin") as book:
+            self.assertEqual(book[-len(book)], book[0])
+            self.assertEqual(book[-1], book[len(book) - 1])
+            with self.assertRaises(IndexError):
+                book[-len(book) - 1]
+            with self.assertRaises(IndexError):
+                book[len(book)]
+
     def test_reversed(self):
         with chess.polyglot.open_reader("data/polyglot/performance.bin") as book:
             # Last is first of reversed.

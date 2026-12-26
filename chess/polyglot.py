@@ -356,6 +356,8 @@ class MemoryMappedReader:
     def __getitem__(self, index: int) -> Entry:
         if index < 0:
             index = len(self) + index
+            if index < 0:
+                raise IndexError()
 
         try:
             key, raw_move, weight, learn = ENTRY_STRUCT.unpack_from(self.mmap, index * ENTRY_STRUCT.size)

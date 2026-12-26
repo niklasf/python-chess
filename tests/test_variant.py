@@ -555,6 +555,11 @@ class ThreeCheckTestCase(unittest.TestCase):
         self.assertEqual(board.remaining_checks[chess.WHITE], black)
         self.assertEqual(board.remaining_checks[chess.BLACK], white)
 
+    def test_set_chess960_pos(self):
+        board = chess.variant.ThreeCheckBoard("8/8/1K2p3/3qP2k/8/8/8/8 b - - 2+1 3 57")
+        board.set_chess960_pos(518)
+        self.assertEqual(board.fen(), chess.variant.ThreeCheckBoard.starting_fen)
+
     def test_lichess_fen(self):
         board = chess.variant.ThreeCheckBoard("8/8/1K2p3/3qP2k/8/8/8/8 b - - 3 57 +1+2")
         self.assertEqual(board.remaining_checks[chess.WHITE], 2)
@@ -639,6 +644,16 @@ class ThreeCheckTestCase(unittest.TestCase):
 
 
 class CrazyhouseTestCase(unittest.TestCase):
+    def test_pawn_drop_zeroes_halfmove_clock(self):
+        board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K3[NP] w - - 5 20")
+        board.push_san("N@c3")
+        self.assertEqual(board.halfmove_clock, 6)
+        board.pop()
+        board.push_san("P@e4")
+        self.assertEqual(board.halfmove_clock, 0)
+        self.assertEqual(board.pop(), chess.Move.from_uci("P@e4"))
+        self.assertEqual(board.halfmove_clock, 5)
+
     def test_epd(self):
         board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K3[Qn] w - - 0 1")
         self.assertEqual(board.epd({"bm": [chess.Move.from_uci("Q@e7")], "id": "x"}), '4k3/8/8/8/8/8/8/4K3[Qn] w - - bm Q@e7+; id "x";')
@@ -684,6 +699,22 @@ class CrazyhouseTestCase(unittest.TestCase):
         board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K3[K] w - - 0 1")
         self.assertEqual(board.status(), chess.STATUS_TOO_MANY_KINGS)
 
+    def test_drop_is_into_check(self):
+        # Not in check.
+        board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K3[N] w - - 0 1")
+        self.assertFalse(board.is_into_check(chess.Move.from_uci("N@d4")))
+
+        # Drops between the king and the checking rook block the check.
+        board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/r3K3[N] w - - 0 1")
+        self.assertFalse(board.is_into_check(chess.Move.from_uci("N@c1")))
+        self.assertTrue(board.is_into_check(chess.Move.from_uci("N@d4")))
+        self.assertFalse(board.is_into_check(chess.Move.from_uci("e1d2")))
+        self.assertTrue(board.is_into_check(chess.Move.from_uci("e1d1")))
+
+        # A drop can not block a double check.
+        board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/3n4/8/r3K3[N] w - - 0 1")
+        self.assertTrue(board.is_into_check(chess.Move.from_uci("N@c1")))
+
     def test_pawn_drop(self):
         board = chess.variant.CrazyhouseBoard("r2q1rk1/ppp2pp1/1bnp3p/3B4/3PP1b1/4PN2/PP4PP/R2Q1RK1[BNPnp] b - - 0 13")
         P_at_e6 = chess.Move.from_uci("P@e6")
@@ -698,7 +729,7 @@ class CrazyhouseTestCase(unittest.TestCase):
         with open("data/pgn/saturs-jannlee-zh-lichess.pgn") as pgn:
             game = chess.pgn.read_game(pgn)
             final_board = game.end().board()
-            self.assertEqual(final_board.fen(), "r4r2/ppp2ppk/pb1p1pNp/K2NpP2/3qn3/1B3b2/PP5P/8[QRRBNPP] w - - 8 62")
+            self.assertEqual(final_board.fen(), "r4r2/ppp2ppk/pb1p1pNp/K2NpP2/3qn3/1B3b2/PP5P/8[QRRBNPP] w - - 2 62")
             self.assertTrue(final_board.is_valid())
 
         with open("data/pgn/knightvuillaume-jannlee-zh-lichess.pgn") as pgn:
@@ -712,7 +743,7 @@ class CrazyhouseTestCase(unittest.TestCase):
         board.push_san("cxd4")
         self.assertEqual(board.fen(), "r2q1rk1/ppp2pp1/1bnp3p/3B4/3PP1b1/4PN2/PP4PP/R2Q1RK1[BNPnp] b - - 0 13")
         board.push_san("@e6")
-        self.assertEqual(board.fen(), "r2q1rk1/ppp2pp1/1bnpp2p/3B4/3PP1b1/4PN2/PP4PP/R2Q1RK1[BNPn] w - - 1 14")
+        self.assertEqual(board.fen(), "r2q1rk1/ppp2pp1/1bnpp2p/3B4/3PP1b1/4PN2/PP4PP/R2Q1RK1[BNPn] w - - 0 14")
 
     def test_capture(self):
         board = chess.variant.CrazyhouseBoard("4k3/8/8/1n6/8/3B4/8/4K3 w - - 0 1")
@@ -768,6 +799,11 @@ class CrazyhouseTestCase(unittest.TestCase):
         self.assertEqual(board, mirrored)
         self.assertEqual(str(board.pockets[chess.WHITE]), black)
         self.assertEqual(str(board.pockets[chess.BLACK]), white)
+
+    def test_set_chess960_pos(self):
+        board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K3[QNpp] b - - 0 30")
+        board.set_chess960_pos(518)
+        self.assertEqual(board.fen(), chess.variant.CrazyhouseBoard.starting_fen)
 
     def test_root_pockets(self):
         board = chess.variant.CrazyhouseBoard("r2B1rk1/ppp2ppp/3p4/4p3/2B5/2NP1R1P/PPPn2K1/8/QPBQPRNNbp w - - 40 21")

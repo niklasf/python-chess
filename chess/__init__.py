@@ -2667,11 +2667,15 @@ class Board(BaseBoard):
         if transpositions[transposition_key] >= 3:
             return True
 
+        # If no position has repeated, the next move cannot be a third occurrence.
+        if max(transpositions.values()) + 1 < 3:
+            return False
+
         # The next legal move is a threefold repetition.
         for move in self.generate_legal_moves():
             self.push(move)
             try:
-                if transpositions[self._transposition_key()] >= 2:
+                if transpositions[self._transposition_key()] + 1 >= 3:
                     return True
             finally:
                 self.pop()
@@ -2774,15 +2778,15 @@ class Board(BaseBoard):
             self.turn = not self.turn
             return
 
+        # Zero the half-move clock.
+        if self.is_zeroing(move):
+            self.halfmove_clock = 0
+
         # Drops.
         if move.drop:
             self._set_piece_at(move.to_square, move.drop, self.turn)
             self.turn = not self.turn
             return
-
-        # Zero the half-move clock.
-        if self.is_zeroing(move):
-            self.halfmove_clock = 0
 
         from_bb = BB_SQUARES[move.from_square]
         to_bb = BB_SQUARES[move.to_square]
