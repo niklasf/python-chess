@@ -761,6 +761,11 @@ class ThreeCheckBoard(chess.Board):
         self.remaining_checks[chess.WHITE] = 3
         self.remaining_checks[chess.BLACK] = 3
 
+    def set_chess960_pos(self, scharnagl: int) -> None:
+        super().set_chess960_pos(scharnagl)
+        self.remaining_checks[chess.WHITE] = 3
+        self.remaining_checks[chess.BLACK] = 3
+
     def push(self, move: chess.Move) -> None:
         self._three_check_stack.append(_ThreeCheckBoardState(self))
         super().push(move)
@@ -980,6 +985,11 @@ class CrazyhouseBoard(chess.Board):
 
     def clear_board(self) -> None:
         super().clear_board()
+        self.pockets[chess.WHITE].reset()
+        self.pockets[chess.BLACK].reset()
+
+    def set_chess960_pos(self, scharnagl: int) -> None:
+        super().set_chess960_pos(scharnagl)
         self.pockets[chess.WHITE].reset()
         self.pockets[chess.BLACK].reset()
 
