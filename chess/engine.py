@@ -2396,10 +2396,12 @@ class XBoardProtocol(Protocol):
                 if line == self.pong:
                     self.result.set_result(None)
                     self.set_finished()
-                elif not line.startswith("#"):
-                    LOGGER.warning("%s: Unexpected engine output: %r", self.engine, line)
+                elif line.startswith("#"):
+                    pass
                 elif XBOARD_ERROR_REGEX.match(line):
                     raise EngineError(line)
+                else:
+                    LOGGER.warning("%s: Unexpected engine output: %r", self.engine, line)
 
         return await self.communicate(XBoardPingCommand)
 
@@ -2445,7 +2447,7 @@ class XBoardProtocol(Protocol):
                         raise EngineError("xboard does not support mixing node limits with time limits")
 
                     if "nps" not in self.engine.features:
-                        LOGGER.warning("%s: Engine did not explicitly declare support for node limits (feature nps=?)")
+                        LOGGER.warning("%s: Engine did not explicitly declare support for node limits (feature nps=?)", self.engine)
                     elif not self.engine.features["nps"]:
                         raise EngineError("xboard engine does not support node limits (feature nps=0)")
 
