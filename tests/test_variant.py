@@ -49,6 +49,20 @@ class AntichessTestCase(unittest.TestCase):
 
 
 class SuicideTestCase(unittest.TestCase):
+    def test_chess960_pos_without_castling(self):
+        board = chess.variant.AntichessBoard.from_chess960_pos(518)
+        self.assertEqual(board.fen(), chess.variant.AntichessBoard.starting_fen)
+        self.assertTrue(board.is_valid())
+
+        for scharnagl in range(960):
+            board = chess.variant.AntichessBoard.from_chess960_pos(scharnagl)
+            self.assertEqual(board.castling_rights, chess.BB_EMPTY)
+            self.assertEqual(board.chess960_pos(), scharnagl)
+
+        board.castling_rights = board.rooks
+        self.assertIs(board.chess960_pos(), None)
+        self.assertEqual(board.chess960_pos(ignore_castling=True), 959)
+
     def test_pack(self):
         board = chess.variant.SuicideBoard()
         self.assertEqual(board.pack().hex(), "ffff00000000ffff2d844ad200000000111111113e955be3000080")
