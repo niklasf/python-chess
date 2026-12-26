@@ -699,6 +699,22 @@ class CrazyhouseTestCase(unittest.TestCase):
         board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K3[K] w - - 0 1")
         self.assertEqual(board.status(), chess.STATUS_TOO_MANY_KINGS)
 
+    def test_drop_is_into_check(self):
+        # Not in check.
+        board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K3[N] w - - 0 1")
+        self.assertFalse(board.is_into_check(chess.Move.from_uci("N@d4")))
+
+        # Drops between the king and the checking rook block the check.
+        board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/r3K3[N] w - - 0 1")
+        self.assertFalse(board.is_into_check(chess.Move.from_uci("N@c1")))
+        self.assertTrue(board.is_into_check(chess.Move.from_uci("N@d4")))
+        self.assertFalse(board.is_into_check(chess.Move.from_uci("e1d2")))
+        self.assertTrue(board.is_into_check(chess.Move.from_uci("e1d1")))
+
+        # A drop can not block a double check.
+        board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/3n4/8/r3K3[N] w - - 0 1")
+        self.assertTrue(board.is_into_check(chess.Move.from_uci("N@c1")))
+
     def test_pawn_drop(self):
         board = chess.variant.CrazyhouseBoard("r2q1rk1/ppp2pp1/1bnp3p/3B4/3PP1b1/4PN2/PP4PP/R2Q1RK1[BNPnp] b - - 0 13")
         P_at_e6 = chess.Move.from_uci("P@e6")

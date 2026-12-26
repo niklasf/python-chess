@@ -1058,6 +1058,12 @@ class CrazyhouseBoard(chess.Board):
         else:
             return super().is_pseudo_legal(move)
 
+    def is_into_check(self, move: chess.Move) -> bool:
+        if move.drop:
+            return not self.legal_drop_squares_mask() & chess.BB_SQUARES[move.to_square]
+        else:
+            return super().is_into_check(move)
+
     def is_legal(self, move: chess.Move) -> bool:
         if move.drop:
             return self.is_pseudo_legal(move) and bool(self.legal_drop_squares_mask() & chess.BB_SQUARES[move.to_square])
