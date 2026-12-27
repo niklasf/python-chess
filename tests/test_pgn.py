@@ -1353,6 +1353,39 @@ class PgnTestCase(unittest.TestCase):
         game.set_emt(None)
         self.assertEqual(game.comments, ["a", "b [%clk 0:00:05] [%eval 0.30]"])
 
+    def test_clear_adjacent_arrows(self):
+        game = chess.pgn.read_game(io.StringIO("1. e4 { Good [%csl Ga1][%cal Ra1h1] move } *"))
+        node = game.end()
+        comment = chess.pgn.Comment.from_pgn(node.comments[0])
+        self.assertEqual(comment.text, "Good move")
+        self.assertEqual(node.arrows(), comment.arrows)
+
+        node.set_arrows([])
+        self.assertEqual(node.comments, [comment.text])
+        self.assertEqual(game.accept(chess.pgn.StringExporter(headers=False)), "1. e4 { Good move } *")
+
+    def test_replace_adjacent_arrows(self):
+        game = chess.pgn.Game()
+        game.comments = [
+            "Good [%csl Ga1][%cal Ra1h1]!",
+            "First\n\n[%csl Ga1][%cal Ra1h1] Second",
+            "Keep [%foo] [%csl Ga1] [%eval 0.10]",
+        ]
+        game.set_arrows([(chess.B2, chess.B2), (chess.B2, chess.B4)])
+        self.assertEqual(game.comments, ["[%csl Gb2][%cal Gb2b4]", "Good!", "First\n\nSecond", "Keep [%foo] [%eval 0.10]"])
+
+    def test_adjacent_annotations_last_wins(self):
+        game = chess.pgn.Game()
+        for setter, annotations, value, replacement in [
+            (game.set_clock, "[%clk 0:00:01][%clk 0:00:02]", 5, "[%clk 0:00:05]"),
+            (game.set_emt, "[%emt 0:00:01][%emt 0:00:02]", 3, "[%emt 0:00:03]"),
+            (game.set_eval, "[%eval 0.10][%eval 0.20]", chess.engine.PovScore(chess.engine.Cp(30), chess.WHITE), "[%eval 0.30]"),
+        ]:
+            with self.subTest(annotations=annotations):
+                game.comments = [f"First {annotations} move", f"Last {annotations} move"]
+                setter(value)
+                self.assertEqual(game.comments, ["First move", f"Last {replacement} move"])
+
     def test_arrow_equality(self):
         self.assertEqual(chess.pgn.Arrow(chess.A1, chess.H8), chess.pgn.Arrow.from_pgn("Ga1h8"))
         self.assertNotEqual(chess.pgn.Arrow(chess.A1, chess.H8), chess.pgn.Arrow(chess.A1, chess.H8, color="red"))
