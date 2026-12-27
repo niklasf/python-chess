@@ -1765,6 +1765,9 @@ class UciProtocol(Protocol):
                 self.sent_isready = False
                 self.start_time = time.perf_counter()
 
+                # Discard own board. Only the next play command may set it again.
+                self.engine.may_ponderhit = None
+
                 if self.engine.ponderhit:
                     self.engine.ponderhit = False
                     self.engine.send_line("ponderhit")
