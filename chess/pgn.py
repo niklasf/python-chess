@@ -157,16 +157,6 @@ _TIME_CONTROL_PART_REGEX = re.compile(
 )
 
 
-def _condense_affix(infix: str) -> Callable[[re.Match[str]], str]:
-    def repl(match: re.Match[str]) -> str:
-        if infix:
-            return match.group("prefix") + infix + match.group("suffix")
-        else:
-            return match.group("prefix") and match.group("suffix")
-
-    return repl
-
-
 def _annotation_kind(match: re.Match[str]) -> _AnnotationKind:
     if match.group("clock"):
         return typing.cast(_AnnotationKind, match.group("clock"))
@@ -975,14 +965,29 @@ class GameNode(abc.ABC):
         total = sum(1 for comment in self.comments for _ in _annotations(kind, comment))
         seen = 0
 
-        def repl(match: re.Match[str]) -> str:
-            nonlocal seen
-            if _annotation_kind(match) != kind:
-                return match.group(0)
-            seen += 1
-            return _condense_affix(text if seen == total else "")(match)
-
         for index, comment in enumerate(self.comments):
+            prefix = ""
+            previous_end = -1
+
+            def repl(match: re.Match[str]) -> str:
+                nonlocal seen, prefix, previous_end
+                if _annotation_kind(match) != kind:
+                    return match.group(0)
+                seen += 1
+
+                # Treat adjacent annotations of this kind as one, keeping the
+                # prefix of the first and the suffix of the last.
+                adjacent = match.end("prefix") == previous_end
+                if not adjacent:
+                    prefix = match.group("prefix")
+                previous_end = match.start("suffix")
+                suffix = match.group("suffix")
+                if text and seen == total:
+                    return prefix + text + suffix
+                if adjacent and prefix == "\n" and suffix:
+                    return prefix
+                return prefix and suffix
+
             edited = _ANNOTATION_REGEX.sub(repl, comment)
             # Removing adjacent annotations can leave behind whitespace.
             self.comments[index] = edited.strip() if edited != comment else comment
