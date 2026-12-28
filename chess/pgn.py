@@ -2172,8 +2172,8 @@ def read_game(handle: TextIO, *, Visitor: Any = GameBuilder) -> Any:
     fresh_line = True
     while line:
         if fresh_line:
-            # Ignore comments.
-            if line.startswith("%") or line.startswith(";"):
+            # Ignore PGN escape lines.
+            if line.startswith("%"):
                 line = handle.readline()
                 continue
             # An empty line means the end of a game.
@@ -2257,6 +2257,8 @@ def read_game(handle: TextIO, *, Visitor: Any = GameBuilder) -> Any:
                         board_stack[-1].push(move)
                 visitor.visit_board(board_stack[-1])
             elif token_type == "rest_of_line_comment":
+                comment = token[1:].removesuffix("\n").removesuffix("\r").removeprefix(" ")
+                visitor.visit_comment(comment)
                 break
             elif token_type == "nag":
                 visitor.visit_nag(int(token[1:]))

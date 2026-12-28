@@ -1162,6 +1162,31 @@ class PgnTestCase(unittest.TestCase):
         self.assertEqual(node.move, chess.Move.from_uci("e2e4"))
         self.assertTrue(node.is_end())
 
+    def test_semicolon_comment_roundtrip(self):
+        pgn = io.StringIO("1. e4 ; Controls the center.\r\n; Black can play c5.\r\n1... e5 *\r\n")
+        game = chess.pgn.read_game(pgn)
+        self.assertEqual(list(game.mainline_moves()), [chess.Move.from_uci("e2e4"), chess.Move.from_uci("e7e5")])
+        self.assertEqual(game[0].comments, ["Controls the center.", "Black can play c5."])
+        self.assertEqual(game[0][0].comments, [])
+
+        exported = game.accept(chess.pgn.StringExporter(headers=False))
+        self.assertEqual(exported, "1. e4 { Controls the center. } { Black can play c5. } 1... e5 *")
+        self.assertEqual(chess.pgn.read_game(io.StringIO(exported))[0].comments, game[0].comments)
+
+    def test_visit_semicolon_comment(self):
+        class CommentVisitor(chess.pgn.BaseVisitor):
+            def __init__(self):
+                self.comments = []
+
+            def visit_comment(self, comment):
+                self.comments.append(comment.strip())
+
+            def result(self):
+                return self.comments
+
+        pgn = io.StringIO("1. e4 { a } ; b\n e5 *")
+        self.assertEqual(chess.pgn.read_game(pgn, Visitor=CommentVisitor), ["a", "b"])
+
     def test_empty_game(self):
         pgn = io.StringIO(" \n\n   ")
         game = chess.pgn.read_game(pgn)
