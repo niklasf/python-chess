@@ -617,6 +617,49 @@ class EngineTestCase(unittest.TestCase):
 
         asyncio.run(main())
 
+    def test_uci_ponderhit_root_moves(self):
+        async def main():
+            protocol = chess.engine.UciProtocol()
+            mock = chess.engine.MockTransport(protocol)
+
+            mock.expect("uci", ["uciok"])
+            await protocol.initialize()
+
+            # Root moves are not carried over to the ponder search.
+            board = chess.Board()
+            limit = chess.engine.Limit(time=1)
+            mock.expect("ucinewgame")
+            mock.expect("isready", ["readyok"])
+            mock.expect("position startpos")
+            mock.expect("go movetime 1000 searchmoves d2d4", ["bestmove d2d4 ponder g8f6"])
+            mock.expect("position startpos moves d2d4 g8f6")
+            mock.expect("go ponder movetime 1000")
+            result = await protocol.play(board, limit, ponder=True, root_moves=[chess.Move.from_uci("d2d4")])
+
+            # Ponderhit, because the next search is not restricted.
+            board.push(result.move)
+            board.push(result.ponder)
+            mock.expect("ponderhit", ["bestmove c2c4 ponder e7e6"])
+            mock.expect("position startpos moves d2d4 g8f6 c2c4 e7e6")
+            mock.expect("go ponder movetime 1000")
+            result = await protocol.play(board, limit, ponder=True)
+
+            # Ponderhit prevented by root moves.
+            board.push(result.move)
+            board.push(result.ponder)
+            mock.expect("stop", ["bestmove b1c3 ponder f8b4"])
+            mock.expect("position startpos moves d2d4 g8f6 c2c4 e7e6")
+            mock.expect("go movetime 1000 searchmoves g1f3 g2g3", ["bestmove g1f3 ponder d7d5"])
+            mock.expect("position startpos moves d2d4 g8f6 c2c4 e7e6 g1f3 d7d5")
+            mock.expect("go ponder movetime 1000")
+            root_moves = [chess.Move.from_uci("g1f3"), chess.Move.from_uci("g2g3")]
+            result = await protocol.play(board, limit, ponder=True, root_moves=root_moves)
+            self.assertEqual(result.move, chess.Move.from_uci("g1f3"))
+
+            mock.assert_done()
+
+        asyncio.run(main())
+
     def test_uci_ponderhit(self):
         async def main():
             protocol = chess.engine.UciProtocol()

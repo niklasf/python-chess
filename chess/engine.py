@@ -1753,10 +1753,15 @@ class UciProtocol(Protocol):
                 super().__init__(engine)
                 self.engine = engine
 
-                # May ponderhit only in the same game and with unchanged target
-                # options. The managed options UCI_AnalyseMode, Ponder, and
+                # May ponderhit only in the same game, with unchanged target
+                # options, and without root_moves, because the ponder search is
+                # unrestricted. The managed options UCI_AnalyseMode, Ponder, and
                 # MultiPV never change between pondering play commands.
-                engine.may_ponderhit = board if ponder and not engine.first_game and game == engine.game and not engine._changed_options(new_options) else None
+                engine.may_ponderhit = (
+                    board
+                    if ponder and root_moves is None and not engine.first_game and game == engine.game and not engine._changed_options(new_options)
+                    else None
+                )
 
             @override
             def start(self) -> None:
