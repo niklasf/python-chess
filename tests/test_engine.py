@@ -278,6 +278,50 @@ class EngineTestCase(unittest.TestCase):
 
         asyncio.run(main())
 
+    def test_uci_option_keywords_in_names_and_values(self):
+        async def main():
+            protocol = chess.engine.UciProtocol()
+            mock = chess.engine.MockTransport(protocol)
+
+            mock.expect(
+                "uci",
+                [
+                    "option name EvalFile type string default nn-min.nnue",
+                    "option name SyzygyPath type string default /var/lib/my var/syzygy",
+                    "option name Log File type string default",
+                    "option name Syzygy max pieces type spin default 7 min 0 max 7",
+                    "option name max depth type spin default 5 min 1 max 9",
+                    "option name Style type combo default default var default var very max var risky",
+                    "uciok",
+                ],
+            )
+            await protocol.initialize()
+            mock.assert_done()
+
+            self.assertEqual(
+                list(protocol.options.values()),
+                [
+                    chess.engine.Option("EvalFile", "string", "nn-min.nnue", None, None, []),
+                    chess.engine.Option("SyzygyPath", "string", "/var/lib/my var/syzygy", None, None, []),
+                    chess.engine.Option("Log File", "string", "", None, None, []),
+                    chess.engine.Option("Syzygy max pieces", "spin", 7, 0, 7, []),
+                    chess.engine.Option("max depth", "spin", 5, 1, 9, []),
+                    chess.engine.Option("Style", "combo", "default", None, None, ["default", "very max", "risky"]),
+                ],
+            )
+
+            # Restores the original default after a search with another value.
+            for options, expected in [({"SyzygyPath": "/tmp"}, "/tmp"), ({}, "/var/lib/my var/syzygy")]:
+                mock.expect(f"setoption name SyzygyPath value {expected}")
+                mock.expect("ucinewgame")
+                mock.expect("isready", ["readyok"])
+                mock.expect("position startpos")
+                mock.expect("go movetime 100", ["bestmove e2e4"])
+                await protocol.play(chess.Board(), chess.engine.Limit(time=0.1), game=expected, options=options)
+                mock.assert_done()
+
+        asyncio.run(main())
+
     @catchAndSkip(FileNotFoundError, "need crafty")
     def test_crafty_play_to_mate(self):
         logging.disable(logging.WARNING)
