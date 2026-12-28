@@ -805,6 +805,16 @@ class CrazyhouseTestCase(unittest.TestCase):
         board = chess.variant.CrazyhouseBoard(fen)
         self.assertEqual(board.fen(), fen)
 
+    def test_crazyhouse_fen_with_missing_parts(self):
+        board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K2R[Qn]")
+        self.assertEqual(board.fen(), "4k3/8/8/8/8/8/8/4K2R[Qn] w - - 0 1")
+
+        board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K2R/Qn b")
+        self.assertEqual(board.fen(), "4k3/8/8/8/8/8/8/4K2R[Qn] b - - 0 1")
+
+        with self.assertRaisesRegex(ValueError, "empty fen"):
+            chess.variant.CrazyhouseBoard("")
+
     def test_push_pop_ep(self):
         fen = "rnbqkb1r/ppp1pppp/5n2/3pP3/8/8/PPPP1PPP/RNBQKBNR[] w KQkq d6 0 3"
         board = chess.variant.CrazyhouseBoard(fen)

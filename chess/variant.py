@@ -1119,7 +1119,7 @@ class CrazyhouseBoard(chess.Board):
         )
 
     def set_fen(self, fen: str) -> None:
-        position_part, info_part = fen.split(None, 1)
+        position_part, *info_parts = fen.split() or [""]
 
         # Transform to lichess-style ZH FEN.
         if position_part.endswith("]"):
@@ -1138,7 +1138,7 @@ class CrazyhouseBoard(chess.Board):
         black_pocket = CrazyhousePocket(c for c in pocket_part if not c.isupper())
 
         # Set FEN and pockets.
-        super().set_fen(position_part + " " + info_part)
+        super().set_fen(" ".join([position_part, *info_parts]))
         self.pockets[chess.WHITE] = white_pocket
         self.pockets[chess.BLACK] = black_pocket
 
