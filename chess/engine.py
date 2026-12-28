@@ -1504,20 +1504,14 @@ class UciProtocol(Protocol):
                     self._id(remaining)
 
             def _option(self, arg: str) -> None:
-                current_parameter = None
                 option_parts: dict[str, str] = {k: "" for k in ["name", "type", "default", "min", "max"]}
                 var = []
 
-                parameters = list(option_parts.keys()) + ["var"]
-                inner_regex = "|".join([rf"\b{parameter}\b" for parameter in parameters])
-                option_regex = rf"\s*({inner_regex})\s*"
-                for token in re.split(option_regex, arg.strip()):
-                    if token == "var" or (token in option_parts and not option_parts[token]):
-                        current_parameter = token
-                    elif current_parameter == "var":
-                        var.append(token)
-                    elif current_parameter:
-                        option_parts[current_parameter] = token
+                for parameter, value in _split_uci_option(arg):
+                    if parameter == "var":
+                        var.append(value)
+                    elif not option_parts[parameter]:
+                        option_parts[parameter] = value
 
                 def parse_min_max_value(option_parts: dict[str, str], which: Literal["min", "max"]) -> int | None:
                     try:
@@ -1973,7 +1967,37 @@ class UciProtocol(Protocol):
         await asyncio.shield(self.returncode)
 
 
+UCI_OPTION_PARAMETER_REGEX = re.compile(r"(?<!\S)(?:name|type|default|min|max|var)(?!\S)")
+
 UCI_REGEX = re.compile(r"^[a-h][1-8][a-h][1-8][pnbrqk]?|[PNBRQK]@[a-h][1-8]|0000\Z")
+
+
+def _split_uci_option(arg: str) -> Iterator[tuple[str, str]]:
+    # Yields each parameter with its value. Names and values can contain spaces
+    # and also words like min or var.
+    parameter = ""
+    type = ""
+    start = 0
+    for match in UCI_OPTION_PARAMETER_REGEX.finditer(arg):
+        value = arg[start : match.start()].strip()
+        if parameter == "name" and match.group() != "type":
+            continue
+        if parameter == "default" and type == "string":
+            break  # The default is the rest of the line.
+        if parameter in ["name", "default", "var"] and not value:
+            continue  # The value starts with this word.
+        if type == "combo" and match.group() not in ["default", "var"]:
+            continue
+
+        if parameter == "type":
+            type = value
+        if parameter:
+            yield parameter, value
+        parameter = match.group()
+        start = match.end()
+
+    if parameter:
+        yield parameter, arg[start:].strip()
 
 
 def _create_variation_line(root_board: chess.Board, line: str) -> tuple[list[chess.Move], str]:
