@@ -1023,6 +1023,10 @@ class CrazyhouseBoard(chess.Board):
         # No draw by 50-move rule or 75-move rule.
         return False
 
+    def can_claim_fifty_moves(self) -> bool:
+        # Also not ahead of a move.
+        return False
+
     def is_irreversible(self, move: chess.Move) -> bool:
         return self._reduces_castling_rights(move)
 

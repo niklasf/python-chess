@@ -680,6 +680,16 @@ class CrazyhouseTestCase(unittest.TestCase):
         self.assertEqual(board.pop(), chess.Move.from_uci("P@e4"))
         self.assertEqual(board.halfmove_clock, 5)
 
+    def test_no_fifty_move_rule(self):
+        board = chess.variant.CrazyhouseBoard("r3k2r/8/8/8/8/8/8/R3K2R[] w KQkq - 98 80")
+        for san in ["Ra2", "Ra7", "Rb2"]:
+            board.push_san(san)
+            self.assertFalse(board.is_fifty_moves())
+            self.assertFalse(board.can_claim_fifty_moves())
+            self.assertFalse(board.can_claim_draw())
+            self.assertIs(board.outcome(claim_draw=True), None)
+        self.assertEqual(board.halfmove_clock, 101)
+
     def test_epd(self):
         board = chess.variant.CrazyhouseBoard("4k3/8/8/8/8/8/8/4K3[Qn] w - - 0 1")
         self.assertEqual(board.epd({"bm": [chess.Move.from_uci("Q@e7")], "id": "x"}), '4k3/8/8/8/8/8/8/4K3[Qn] w - - bm Q@e7+; id "x";')
