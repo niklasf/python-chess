@@ -1374,8 +1374,11 @@ class BaseCommand(Generic[T]):
         if self.state == CommandState.ACTIVE:
             self.engine_terminated(exc)
         elif self.state == CommandState.CANCELLING:
-            self.finished.set_result(None)
-            self._dispatch_finished()
+            if self.result.done() and not self.result.cancelled():
+                self.engine_terminated(exc)
+            if not self.finished.done():
+                self.finished.set_result(None)
+                self._dispatch_finished()
         elif self.state == CommandState.NEW:
             self._handle_exception(exc)
 
@@ -1383,14 +1386,7 @@ class BaseCommand(Generic[T]):
         if not self.result.done():
             self.result.set_exception(exc)
         else:
-            self._engine.loop.call_exception_handler(
-                {  # XXX
-                    "message": f"{type(self).__name__} failed after returning preliminary result ({self.result!r})",
-                    "exception": exc,
-                    "protocol": self._engine,
-                    "transport": self._engine.transport,
-                }
-            )
+            self.failed_after_result(exc)
 
         if not self.finished.done():
             self.finished.set_result(None)
@@ -1447,6 +1443,16 @@ class BaseCommand(Generic[T]):
 
     def engine_terminated(self, exc: Exception) -> None:
         self._handle_exception(exc)
+
+    def failed_after_result(self, exc: Exception) -> None:
+        self._engine.loop.call_exception_handler(
+            {  # XXX
+                "message": f"{type(self).__name__} failed after returning preliminary result ({self.result!r})",
+                "exception": exc,
+                "protocol": self._engine,
+                "transport": self._engine.transport,
+            }
+        )
 
     def __repr__(self) -> str:
         return "<{} at {:#x} (state={}, result={}, finished={}>".format(type(self).__name__, id(self), self.state, self.result, self.finished)
@@ -1961,6 +1967,10 @@ class UciProtocol(Protocol):
             @override
             def engine_terminated(self, exc: Exception) -> None:
                 LOGGER.debug("%s: Closing analysis because engine has been terminated (error: %s)", self.engine, exc)
+                super().engine_terminated(exc)
+
+            @override
+            def failed_after_result(self, exc: Exception) -> None:
                 self.analysis.set_exception(exc)
 
         return await self.communicate(UciAnalysisCommand)
@@ -2691,7 +2701,10 @@ class XBoardProtocol(Protocol):
             @override
             def engine_terminated(self, exc: Exception) -> None:
                 LOGGER.debug("%s: Closing analysis because engine has been terminated (error: %s)", self.engine, exc)
+                super().engine_terminated(exc)
 
+            @override
+            def failed_after_result(self, exc: Exception) -> None:
                 if self.time_limit_handle:
                     self.time_limit_handle.cancel()
 
