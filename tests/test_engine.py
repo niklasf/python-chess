@@ -2,6 +2,7 @@ import asyncio
 import logging
 import tempfile
 import unittest
+import unittest.mock
 
 import chess
 import chess.engine
@@ -506,6 +507,74 @@ class EngineTestCase(unittest.TestCase):
             self.assertIs(await other, best)
             self.assertIs(await analysis.wait(), best)
             self.assertIsNone(await analysis.next())
+
+        asyncio.run(main())
+
+    def test_uci_analysis_invalid_bestmove(self):
+        async def main():
+            protocol = chess.engine.UciProtocol()
+            mock = chess.engine.MockTransport(protocol)
+            mock.expect("uci", ["uciok"])
+            await protocol.initialize()
+
+            mock.expect("ucinewgame")
+            mock.expect("isready", ["readyok"])
+            mock.expect("position startpos")
+            mock.expect("go depth 5", ["info depth 5 score cp 20", "bestmove e2e5"])
+            with self.assertRaises(chess.engine.EngineError):
+                await asyncio.wait_for(protocol.analyse(chess.Board(), chess.engine.Limit(depth=5)), 1)
+
+            # The engine can still be used.
+            mock.expect("position startpos")
+            mock.expect("go depth 5", ["info depth 5 score cp 20", "bestmove e2e4"])
+            info = await asyncio.wait_for(protocol.analyse(chess.Board(), chess.engine.Limit(depth=5)), 1)
+            self.assertEqual(info["depth"], 5)
+            mock.assert_done()
+
+        asyncio.run(main())
+
+    def test_uci_engine_terminated_before_analysis(self):
+        async def main():
+            protocol = chess.engine.UciProtocol()
+            mock = chess.engine.MockTransport(protocol)
+            mock.expect("uci", ["uciok"])
+            await protocol.initialize()
+
+            mock.expect("ucinewgame")
+            mock.expect("isready")
+            task = asyncio.create_task(protocol.analysis(chess.Board()))
+            await asyncio.sleep(0)
+            with unittest.mock.patch.object(mock, "get_returncode", return_value=1):
+                protocol.connection_lost(None)
+            with self.assertRaises(chess.engine.EngineTerminatedError):
+                await asyncio.wait_for(task, 1)
+            mock.assert_done()
+
+        asyncio.run(main())
+
+    def test_uci_engine_terminated_while_replacing_analysis(self):
+        async def main():
+            protocol = chess.engine.UciProtocol()
+            mock = chess.engine.MockTransport(protocol)
+            mock.expect("uci", ["uciok"])
+            await protocol.initialize()
+
+            mock.expect("ucinewgame")
+            mock.expect("isready", ["readyok"])
+            mock.expect("position startpos")
+            mock.expect("go infinite")
+            analysis = await protocol.analysis(chess.Board())
+
+            mock.expect("stop")
+            ping = asyncio.create_task(protocol.ping())
+            await asyncio.sleep(0)
+            with unittest.mock.patch.object(mock, "get_returncode", return_value=1):
+                protocol.connection_lost(None)
+            with self.assertRaises(chess.engine.EngineTerminatedError):
+                await asyncio.wait_for(ping, 1)
+            with self.assertRaises(chess.engine.EngineTerminatedError):
+                await asyncio.wait_for(analysis.wait(), 1)
+            mock.assert_done()
 
         asyncio.run(main())
 
@@ -1388,6 +1457,28 @@ class EngineTestCase(unittest.TestCase):
             self.assertEqual(info["time"], 0.23)
             self.assertEqual(info["nodes"], 2252)
             self.assertEqual(info["pv"], [chess.Move.from_uci(move) for move in ["f7f6", "e2e4", "e7e6"]])
+            mock.assert_done()
+
+        asyncio.run(main())
+
+    def test_xboard_analyse_error(self):
+        async def main():
+            protocol = chess.engine.XBoardProtocol()
+            mock = chess.engine.MockTransport(protocol)
+
+            mock.expect("xboard")
+            mock.expect("protover 2", ["feature ping=1 setboard=1 done=1"])
+            await protocol.initialize()
+
+            mock.expect("new")
+            mock.expect("force")
+            mock.expect("post")
+            mock.expect("analyze", ["Error (unknown command): analyze"])
+            with self.assertRaises(chess.engine.EngineError):
+                await asyncio.wait_for(protocol.analyse(chess.Board(), chess.engine.Limit(time=0.01)), 1)
+
+            # The time limit of the failed analysis no longer sends commands.
+            await asyncio.sleep(0.02)
             mock.assert_done()
 
         asyncio.run(main())
