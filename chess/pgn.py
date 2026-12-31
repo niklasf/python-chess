@@ -90,7 +90,7 @@ _TAG_UNESCAPE_REGEX = re.compile(r"\\([\"\\])")
 _MOVETEXT_REGEX = re.compile(
     r"""
     (?P<san>
-        [NBKRQ]?[a-h]?[1-8]?[\-x]?[a-h][1-8](?:=?[nbrqkNBRQK])?
+        (?:[^\W\d_P]|[♔-♟])?[a-h]?[1-8]?[\-x]?[a-h][1-8](?:=?[nbrqkNBRQK])?
         |[PNBRQK]?@[a-h][1-8]
         |--
         |Z0

@@ -434,6 +434,19 @@ class PgnTestCase(unittest.TestCase):
         self.assertIsInstance(game.errors[0], chess.IllegalMoveError)
         self.assertIn("Nf3", str(game.errors[0]))
 
+    def test_unknown_piece_letters(self):
+        for san in ["Sf3", "nf3", "Кf3", "♘f3"]:
+            with self.subTest(san=san):
+                with self.assertLogs("chess.pgn", level="ERROR"):
+                    game = chess.pgn.read_game(io.StringIO(f"1. e4 e5 2. {san} *"))
+                self.assertEqual(str(game.mainline_moves()), "1. e4 e5")
+                self.assertEqual(len(game.errors), 1)
+                self.assertIn(repr(san), str(game.errors[0]))
+
+        game = chess.pgn.read_game(io.StringIO("1. Pe4 Pe5 2. Nf3 *"))
+        self.assertEqual(str(game.mainline_moves()), "1. e4 e5 2. Nf3")
+        self.assertEqual(game.errors, [])
+
     def test_result_after_illegal_move(self):
         pgn = io.StringIO("1. e4 Nf3 (1... e5 0-1) 2. Nf3 1-0")
         logging.disable(logging.ERROR)
