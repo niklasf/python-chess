@@ -255,7 +255,7 @@ def _format_arrows(arrows: Iterable[Arrow]) -> list[str]:
 
 
 def _standardize_comments(comment: str | list[str]) -> list[str]:
-    return [] if not comment else [comment] if isinstance(comment, str) else comment
+    return [] if not comment else [comment] if isinstance(comment, str) else list(comment)
 
 
 TAG_ROSTER = ["Event", "Site", "Date", "Round", "White", "Black", "Result"]
