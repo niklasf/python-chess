@@ -1096,6 +1096,20 @@ class PgnTestCase(unittest.TestCase):
         self.assertEqual(tail.comments, ["end"])
         self.assertIn(42, tail.nags)
 
+    def test_comment_lists_are_copied(self):
+        game = chess.pgn.read_game(io.StringIO("1. e4 { [%clk 0:05:00] best by test } ( { or } 1. d4 ) *"))
+        e4, d4 = game.variations
+
+        copied_game = chess.pgn.Game()
+        copied_e4 = copied_game.add_variation(e4.move, comment=e4.comments)
+        copied_e4.set_clock(None)
+        self.assertEqual(copied_e4.comments, ["best by test"])
+        self.assertEqual(e4.comments, ["[%clk 0:05:00] best by test"])
+
+        copied_d4 = copied_game.add_variation(d4.move, starting_comment=d4.starting_comments)
+        copied_d4.starting_comments.append("maybe")
+        self.assertEqual(d4.starting_comments, ["or"])
+
     def test_mainline(self):
         moves = [chess.Move.from_uci(uci) for uci in ["d2d3", "g8f6", "e2e4"]]
 
