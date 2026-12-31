@@ -875,6 +875,16 @@ class PgnTestCase(unittest.TestCase):
         with self.assertRaises(ValueError):
             chess.pgn.TimeControl(parts=[chess.pgn.TimeControlPart(time=600), chess.pgn.TimeControlPart(moves=20, time=180)]).pgn()
 
+    def test_invalid_time_control_numbers(self):
+        for part in [
+            chess.pgn.TimeControlPart(moves=0, time=600),
+            chess.pgn.TimeControlPart(time=-1),
+            chess.pgn.TimeControlPart(time=60, increment=-0.5),
+            chess.pgn.TimeControlPart(time=60, delay=float("inf")),
+        ]:
+            with self.subTest(part=part), self.assertRaises(ValueError):
+                chess.pgn.TimeControl(parts=[part]).pgn()
+
     def test_set_time_control(self):
         game = chess.pgn.Game()
         self.assertIsNone(game.time_control())

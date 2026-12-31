@@ -353,7 +353,8 @@ class TimeControl:
 
         :raises: :exc:`ValueError` if the time control cannot be represented
             in PGN: only the last part can be sudden death, and a part
-            cannot have both an increment and a delay.
+            cannot have both an increment and a delay. Move counts must
+            be positive and times must be finite and non-negative.
         """
         if not self.parts:
             return "-"
@@ -373,6 +374,8 @@ class TimeControl:
                 text += f"+{_format_seconds(part.increment)}"
             elif part.delay:
                 text += f"+{_format_seconds(part.delay)}d"
+            if not _TIME_CONTROL_PART_REGEX.fullmatch(text):
+                raise ValueError(f"invalid time control part: {part!r}")
             return text
 
         return ":".join(_format_part(part) for part in self.parts)
