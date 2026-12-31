@@ -401,7 +401,9 @@ class MemoryMappedReader:
         return lo
 
     def __contains__(self, entry: Entry) -> bool:
-        return any(current == entry for current in self.find_all(entry.key, minimum_weight=entry.weight))
+        # Compare the raw fields, so that entries found with a board as context
+        # also match. Their moves may have been normalized (e.g., castling).
+        return any(current[:4] == entry[:4] for current in self.find_all(entry.key, minimum_weight=entry.weight))
 
     def find_all(self, board: chess.Board | int, *, minimum_weight: int = 1, exclude_moves: Container[chess.Move] = []) -> Iterator[Entry]:
         """Seeks a specific position and yields corresponding entries."""

@@ -135,6 +135,14 @@ class PolyglotTestCase(unittest.TestCase):
             for entry in book:
                 self.assertIn(entry, book)
 
+    def test_contains_normalized_castling(self):
+        with chess.polyglot.open_reader("data/polyglot/performance.bin") as book:
+            pos = chess.Board("r1bqkb1r/1ppp1ppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 5")
+            entry = book.find(pos)
+            self.assertEqual(entry.move, pos.parse_san("O-O"))
+            self.assertIn(entry, book)
+            self.assertNotIn(entry._replace(raw_move=entry.raw_move ^ 1), book)
+
     def test_last(self):
         with chess.polyglot.open_reader("data/polyglot/performance.bin") as book:
             last_entry = book[len(book) - 1]
