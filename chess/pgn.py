@@ -1973,10 +1973,11 @@ class FileExporter(StringExporterMixin, BaseVisitor[int]):
     def __init__(self, handle: TextIO, *, columns: int | None = 80, headers: bool = True, comments: bool = True, variations: bool = True):
         super().__init__(columns=columns, headers=headers, comments=comments, variations=variations)
         self.handle = handle
+        self.written: int = 0
 
     @override
     def begin_game(self) -> None:
-        self.written: int = 0
+        self.written = 0
         super().begin_game()
 
     def flush_current_line(self) -> None:
@@ -1992,6 +1993,7 @@ class FileExporter(StringExporterMixin, BaseVisitor[int]):
 
     @override
     def result(self) -> int:
+        self.flush_current_line()
         return self.written
 
     def __repr__(self) -> str:
