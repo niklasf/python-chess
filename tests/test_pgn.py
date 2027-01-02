@@ -115,6 +115,17 @@ class PgnTestCase(unittest.TestCase):
 
         self.assertEqual(virtual_file.getvalue(), "1. e4 e5 *\n\n12... Kd7 *\n\n")
 
+    def test_file_exporter_without_begin_game(self):
+        game = chess.pgn.Game()
+        game.add_line([chess.Move.from_uci("e2e4"), chess.Move.from_uci("e7e5")])
+
+        for name, target in [("mainline", game.mainline()), ("child", game.next())]:
+            with self.subTest(target=name):
+                handle = io.StringIO()
+                written = target.accept(chess.pgn.FileExporter(handle))
+                self.assertEqual(written, 9)
+                self.assertEqual(handle.getvalue(), "1. e4 e5\n")
+
     def test_game_without_tag_roster(self):
         game = chess.pgn.Game.without_tag_roster()
         self.assertEqual(str(game), "*")
